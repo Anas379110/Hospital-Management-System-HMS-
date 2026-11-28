@@ -48,7 +48,7 @@ function Scan-PrivateReport {
     if ($root -isnot [object[]]) {$script:scanDiagnostic.reason='invalid-list';return $false}
     $script:scanDiagnostic.listCount=[int]$root.Count
     foreach ($item in $root) {if ($item -isnot [string]) {$script:scanDiagnostic.nonStringCount++}}
-    if ($root.Count -notin @(6,8,10) -or $script:scanDiagnostic.nonStringCount -ne 0) {$script:scanDiagnostic.reason='invalid-list';return $false}
+    if ($root.Count -notin @(6,8,10,12) -or $script:scanDiagnostic.nonStringCount -ne 0) {$script:scanDiagnostic.reason='invalid-list';return $false}
     foreach ($item in $root) {if ($item.Length -le 12) {$script:scanDiagnostic.reason='invalid-list';return $false}}
     $secrets=$root
     $scan=@(@{category='reportMatches';text=($candidate | ConvertTo-Json -Depth 10)})
@@ -118,7 +118,7 @@ function Child($mode,$probeHome,$credential) {
   $p=Start-Process @start
   $null=$p.Handle
   $script:childProcesses += $p.Id
-  $seconds=if ($mode -eq 'roundtrip') {420} else {180}
+  $seconds=if ($mode -eq 'roundtrip') {540} else {180}
   if (-not $p.WaitForExit($seconds*1000)) {
     $timeout=@{mode=$mode;seconds=$seconds}
     if ($mode -eq 'postgres' -or $mode -eq 'roundtrip') {$timeout.pgStages=Read-PgStages $probeHome}
@@ -200,6 +200,7 @@ try {
     if ($roundtrip.PSObject.Properties.Name -notcontains $key -or $roundtrip.$key -ne $true) { throw 'Roundtrip required gate missing or false' }
   }
   if ($roundtrip.emptyTables.Count -ne 0 -or $roundtrip.appExitCode -ne 0 -or $roundtrip.listenerAddress -ne '127.0.0.1') { throw 'Roundtrip result contract failed' }
+  if ($roundtrip.bootstrap.health -ne $true -or $roundtrip.bootstrap.dbEndpoint -ne $true -or $roundtrip.bootstrap.forcedStopVerified -ne $true -or $roundtrip.bootstrap.npmWrapperExecuted -ne $false) { throw 'Bootstrap required result failed' }
   Add-Check 'roundtrip' $roundtrip
   Add-Check 'roundtripStages' (Read-PgStages $probeHome)
   if (-not (Test-Path (Join-Path $probeHome 'roundtrip-secrets.json'))) { throw 'Required generated-value scan list missing' }
@@ -232,7 +233,7 @@ try {
     $helperFailurePath=Join-Path $probeHome 'helper-failure.json'
     if (Test-Path $helperFailurePath) {
       try {$helperFailure=Get-Content $helperFailurePath -Raw | ConvertFrom-Json
-        if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
+        if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close','main-prepare','main-config','main-build','main-launch','main-health','main-demo','main-patients','main-terminate')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
         if ($helperFailure.childTermination -in @('not-started','running','exit-zero','exit-startup','exit-deadline','exit-close','exit-other','signal')) {$report['childTermination']=$helperFailure.childTermination} else {$report['childTermination']='invalid'}
       } catch {}
     }
