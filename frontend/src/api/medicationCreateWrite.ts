@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { QueryClient } from '@tanstack/react-query';
 import { apiClient } from './client';
 import { isCurrentSession } from './sessionIsolation';
-import { beginMedicationCreate, finishMedicationCreate, medicationCreateKey, type CreateMedicationInput } from '../components/medicationCreate';
+import { beginMedicationCreate, finishMedicationCreate, medicationCreateKey, type CreateMedicationInput } from '../components/medicationCreateState';
 import type { Medication } from '../types/pharmacy';
 export interface MedicationCreateRequest { input: CreateMedicationInput; userId: string; epoch: number }
 function assertIdentity(request: Pick<MedicationCreateRequest, 'userId' | 'epoch'>) {
