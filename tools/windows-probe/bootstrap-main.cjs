@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawn,spawnSync}=require('node:child_process');
 const {once}=require('node:events');
-module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,onDiagnostic}){
+module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,onDiagnostic,onScan}){
   const base=__dirname,cwd=path.join(base,'bootstrap-deps'),port=55775,url='http://127.0.0.1:'+port;
   assert.ok(process.env.SystemRoot);
   const netstat=path.join(process.env.SystemRoot,'System32','netstat.exe');
@@ -22,8 +22,8 @@ module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,
   };
   const requireTrue=result=>{assert.ok(Object.values(result).every(v=>v===true));return result;};
   const env={SystemRoot:process.env.SystemRoot,windir:process.env.SystemRoot,USERPROFILE:home,APPDATA:home,LOCALAPPDATA:home,TEMP:home,TMP:home,PATH:path.dirname(process.execPath),DATABASE_URL:databaseUrl,JWT_SECRET:jwt,HMS_PUBLIC_DEMO:'true',HMS_QUALIFICATION_MODE:'false',HMS_RATE_LIMIT_IDENTITY:'',HMS_LOCAL_DEMO_LOOPBACK:'true',PORT:String(port),PRISMA_QUERY_ENGINE_LIBRARY:path.join(base,'query_engine.dll.node'),PRISMA_SCHEMA_ENGINE_BINARY:path.join(base,'schema-engine.exe')};
-  const deadline=Date.now()+120000;
-  const timer=setTimeout(()=>{if(child&&child.exitCode===null)child.kill();},120000);timer.unref();
+  const deadline=Date.now()+360000;
+  const timer=setTimeout(()=>{if(child&&child.exitCode===null)child.kill();},360000);timer.unref();
   const ensureTime=()=>assert.ok(Date.now()<deadline,'Bootstrap deadline');
   const stop=async(reportPhase=true)=>{
     if(!child||stopped)return;
@@ -47,7 +47,9 @@ module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,
     assert.equal(health,true);const listener=requireTrue(inspect('running'));
     onPhase('main-demo');ensureTime();const demo=await fetch(url+'/api/v1/demo/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});assert.equal(demo.status,201);const session=await demo.json();assert.equal(typeof session.accessToken,'string');onToken(session.accessToken);assert.equal(session.user.role,'receptionist');
     onPhase('main-patients');ensureTime();const patients=await fetch(url+'/api/v1/patients',{headers:{Authorization:'Bearer '+session.accessToken},signal:AbortSignal.timeout(5000)});assert.equal(patients.status,200);
-    await stop();ensureTime();
-    return {...layout,inspector:'native-netstat',descendantInspection:'not-performed-native-inspector',health:true,dbEndpoint:true,listener,forcedStopVerified:true,mainGracefulClose:'not-applicable-no-signal-handlers',exitCategory,entry:'direct-pinned-node-main',npmWrapperExecuted:false,budgetSeconds:120};
+    process.env.PLAYWRIGHT_BROWSERS_PATH=path.join(base,'browser-cache');
+    ensureTime();const ui=await Promise.race([require('./ui-main.cjs')({home,onToken,onPhase,onScan}),new Promise((_,reject)=>setTimeout(()=>reject(Error('UI bounded deadline')),300000).unref())]);
+    await stop();
+    return {...layout,ui,inspector:'native-netstat',descendantInspection:'not-performed-native-inspector',health:true,dbEndpoint:true,listener,forcedStopVerified:true,mainGracefulClose:'not-applicable-no-signal-handlers',exitCategory,entry:'direct-pinned-node-main',npmWrapperExecuted:false,budgetSeconds:360};
   }finally{await stop(false);clearTimeout(timer);}
 };
