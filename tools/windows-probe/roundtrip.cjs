@@ -16,7 +16,7 @@ let appClosed=false;
 let childTermination='not-started';
 const secrets=[];
 function saveSecrets(){fs.writeFileSync(path.join(home,'roundtrip-secrets.json'),JSON.stringify(secrets.flatMap(v=>[v,encodeURIComponent(v)])));}
-const timeout=setTimeout(()=>{if(app&&!appClosed)app.kill();process.exit(25);},240000);
+const timeout=setTimeout(()=>{if(app&&!appClosed)app.kill();process.exit(25);},360000);
 function stage(token) { fs.appendFileSync(path.join(home, 'postgres-stages.txt'), token+'\n'); }
 function run(exe, args, {input, env} = {}) {
   const r = spawnSync(exe, args, {cwd:appDir, input, encoding:'utf8', env:env || process.env,
@@ -186,14 +186,21 @@ CREATE ROLE hms_cleanup LOGIN PASSWORD '${cleanupPassword}' NOSUPERUSER NOCREATE
   let refused=false;
   try { await fetch(url+'/api/v1/health',{signal:AbortSignal.timeout(2000)}); } catch {refused=true;}
   assert.equal(refused,true);stage('app-stop-after');
-  clearTimeout(timeout);
-  const safe={migrations:applied,backupRestore:true,negativeControl:true,sourceUnchanged:true,
+  phase='main-prepare';
+  run(path.join(pg,'createdb.exe'),['hms_bootstrap']);
+  run(path.join(pg,'pg_restore.exe'),['--exit-on-error','--dbname=hms_bootstrap',archive]);
+  const bootstrapCleanup=new PrismaClient({datasources:{db:{url:dburl('hms_bootstrap','hms_cleanup',cleanupPassword)}}});
+  try{await bootstrapCleanup.$executeRawUnsafe('SELECT hms_cleanup_expired_workspaces()');}finally{await bootstrapCleanup.$disconnect();}
+  const bootstrap=await require(path.join(base,'bootstrap-main.cjs'))({home,databaseUrl:dburl('hms_bootstrap','hms_runtime',runtimePassword),jwt,
+    onToken:token=>{secrets.push(token);saveSecrets();},onPhase:value=>{phase=value;}});
+  const safe={bootstrap,migrations:applied,backupRestore:true,negativeControl:true,sourceUnchanged:true,
     tables:before,emptyTables:[],schemaCatalogCounts:schemaBefore,sequences:sequenceBefore,
     archiveSha256:crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex'),
     apiHealth:true,apiDbEndpoint:true,gracefulAppClose:true,appExitCode:0,listenerAddress:ready.address,runtimeDdlDenied:true};
   const safeText=JSON.stringify(safe);assert.ok(secrets.flatMap(v=>[v,encodeURIComponent(v)]).every(v=>!safeText.includes(v)));
   fs.rmSync(archive);assert.equal(fs.existsSync(archive),false);
   fs.writeFileSync(path.join(home,'roundtrip-result.json'),safeText);
+  clearTimeout(timeout);
 })().catch(() => {
   try{fs.writeFileSync(path.join(home,'helper-failure.json'),JSON.stringify({phase,childTermination}));}catch{}
   // Force termination is cleanup only, never a graceful-close pass.
