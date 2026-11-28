@@ -2,15 +2,21 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawn,spawnSync}=require('node:child_process');
 const {once}=require('node:events');
-module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase}){
+module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,onDiagnostic}){
   const base=__dirname,cwd=path.join(base,'bootstrap-deps'),port=55775,url='http://127.0.0.1:'+port;
   assert.ok(process.env.SystemRoot);
   const powershell=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
   let child,stopped=false,exitCategory='not-started';
   const inspect=mode=>{
     const r=spawnSync(powershell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(base,'bootstrap-inspect.ps1'),'-Mode',mode,'-ChildId',String(child?.pid||0)],{encoding:'utf8',timeout:10000,windowsHide:true,env:{SystemRoot:process.env.SystemRoot,TEMP:home,TMP:home}});
-    assert.ok(!r.error&&r.status===0,'OS listener inspection failed');
-    const value=JSON.parse(r.stdout);assert.ok(Object.values(value).every(v=>typeof v==='boolean'));return value;
+    const diagnostic={errorCode:r.error?(['ETIMEDOUT','ENOENT','EPERM','EACCES'].includes(r.error.code)?r.error.code:'other'):'none',exitStatus:r.status===null?'null':r.status===0?'zero':'nonzero',stdoutNonempty:typeof r.stdout==='string'&&r.stdout.length>0,stderrNonempty:typeof r.stderr==='string'&&r.stderr.length>0};
+    const fail=token=>{onDiagnostic(diagnostic);onPhase(token);throw Error('Fixed inspector failure');};
+    if(r.error)fail(r.error.code==='ETIMEDOUT'?'inspector-timeout':'inspector-spawn');
+    if(r.status!==0)fail('inspector-nonzero');
+    let value;try{value=JSON.parse(r.stdout);}catch{fail('inspector-json');}
+    if(!value||Array.isArray(value)||typeof value!=='object'||Object.values(value).some(v=>typeof v!=='boolean'))fail('inspector-shape');
+    if(Object.values(value).some(v=>v!==true))fail('inspector-false');
+    return value;
   };
   const requireTrue=result=>{assert.ok(Object.values(result).every(v=>v===true));return result;};
   const env={SystemRoot:process.env.SystemRoot,windir:process.env.SystemRoot,USERPROFILE:home,APPDATA:home,LOCALAPPDATA:home,TEMP:home,TMP:home,PATH:path.dirname(process.execPath),DATABASE_URL:databaseUrl,JWT_SECRET:jwt,HMS_PUBLIC_DEMO:'true',HMS_QUALIFICATION_MODE:'false',HMS_RATE_LIMIT_IDENTITY:'',HMS_LOCAL_DEMO_LOOPBACK:'true',PORT:String(port),PRISMA_QUERY_ENGINE_LIBRARY:path.join(base,'query_engine.dll.node'),PRISMA_SCHEMA_ENGINE_BINARY:path.join(base,'schema-engine.exe')};
@@ -27,8 +33,8 @@ module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase}
     onPhase('main-prepare');const layout=JSON.parse(fs.readFileSync(path.join(base,'bootstrap-layout.json'),'utf8'));
     assert.equal(layout.rootDirOnlyChange,true);assert.equal(layout.noStrayTypescript,true);
     onPhase('main-config');assert.equal(JSON.parse(fs.readFileSync(path.join(cwd,'package.json'),'utf8')).scripts['start:prod'],'node dist/src/main.js');
-    onPhase('main-build');assert.ok(fs.existsSync(path.join(cwd,'dist','src','main.js')));assert.equal(fs.existsSync(path.join(cwd,'dist','main.js')),false);
-    requireTrue(inspect('pre'));
+    onPhase('main-path');assert.ok(fs.existsSync(path.join(cwd,'dist','src','main.js')));assert.equal(fs.existsSync(path.join(cwd,'dist','main.js')),false);
+    onPhase('main-port-pre');requireTrue(inspect('pre'));
     onPhase('main-launch');const out=fs.openSync(path.join(home,'main-private.log'),'w'),err=fs.openSync(path.join(home,'main-private.err'),'w');
     try{child=spawn(process.execPath,[path.join(cwd,'dist','src','main.js')],{cwd,env,stdio:['ignore',out,err],windowsHide:true});}finally{fs.closeSync(out);fs.closeSync(err);}
     let launchError=false;child.on('error',()=>{launchError=true;});
