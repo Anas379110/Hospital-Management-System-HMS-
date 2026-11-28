@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { beginMedicationCreate, emptyMedicationDraft, finishMedicationCreate, medicationCreateHeld, medicationInput } from './medicationCreate';
+import { beginMedicationCreate, emptyMedicationDraft, finishMedicationCreate, medicationCreateHeld, medicationInput } from './medicationCreateState';
 const valid = { name: ' Fictional medicine ', unit: ' box ', currentStock: '0', reorderThreshold: '' };
 it('preserves text/zero and omits optional threshold for existing server default', () => { expect(medicationInput(valid)).toEqual({ name: valid.name, unit: valid.unit, currentStock: 0 }); });
 it('supports explicit zero and maximum32bit integers', () => { expect(medicationInput({ ...valid, currentStock: '2147483647', reorderThreshold: '0' })).toEqual({ name: valid.name, unit: valid.unit, currentStock: 2147483647, reorderThreshold: 0 }); });
