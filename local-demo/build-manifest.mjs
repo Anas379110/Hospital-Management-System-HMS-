@@ -5,6 +5,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { rootedTarget } from "./platform-path.mjs";
+
 export const MANIFEST = "local-demo/build-manifest.json";
 export const LIMITS = Object.freeze({
   file: 25 * 1024 * 1024,
@@ -68,7 +70,7 @@ function safePath(p) {
 function rooted(root, p) {
   safePath(p);
   const v = resolve(root, p);
-  if (!v.startsWith(root + "/")) fail("unsafe-path");
+  try { rootedTarget(root, v); } catch { fail("unsafe-path"); }
   return v;
 }
 function state(s) {
