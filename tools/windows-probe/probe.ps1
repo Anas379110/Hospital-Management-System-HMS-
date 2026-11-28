@@ -48,7 +48,7 @@ function Scan-PrivateReport {
     if ($root -isnot [object[]]) {$script:scanDiagnostic.reason='invalid-list';return $false}
     $script:scanDiagnostic.listCount=[int]$root.Count
     foreach ($item in $root) {if ($item -isnot [string]) {$script:scanDiagnostic.nonStringCount++}}
-    if ($root.Count -notin @(6,8,10,12) -or $script:scanDiagnostic.nonStringCount -ne 0) {$script:scanDiagnostic.reason='invalid-list';return $false}
+    if ($root.Count -notin @(6,8,10,12,14,16,18,20,22,24) -or $script:scanDiagnostic.nonStringCount -ne 0) {$script:scanDiagnostic.reason='invalid-list';return $false}
     foreach ($item in $root) {if ($item.Length -le 12) {$script:scanDiagnostic.reason='invalid-list';return $false}}
     $secrets=$root
     $scan=@(@{category='reportMatches';text=($candidate | ConvertTo-Json -Depth 10)})
@@ -118,7 +118,7 @@ function Child($mode,$probeHome,$credential) {
   $p=Start-Process @start
   $null=$p.Handle
   $script:childProcesses += $p.Id
-  $seconds=if ($mode -eq 'roundtrip') {540} else {180}
+  $seconds=if ($mode -eq 'roundtrip') {780} else {180}
   if (-not $p.WaitForExit($seconds*1000)) {
     $timeout=@{mode=$mode;seconds=$seconds}
     if ($mode -eq 'postgres' -or $mode -eq 'roundtrip') {$timeout.pgStages=Read-PgStages $probeHome}
@@ -151,8 +151,13 @@ try {
   # Grant traversal only on the unique root, RX on staged runtime only.
   & icacls.exe $root /grant ('*'+$a.sid+':(RX)') ('*'+$b.sid+':(RX)') | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'Stage traversal grant failed' }
-  & icacls.exe $bin /grant ('*'+$a.sid+':(OI)(CI)(RX)') ('*'+$b.sid+':(OI)(CI)(RX)') /T /Q | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw 'Runtime RX grant failed' }
+  # Large immutable frontend/browser cache RX walk is bounded before child launch.
+  $aclOut=Join-Path $root 'runtime-acl.log';$aclErr=Join-Path $root 'runtime-acl.err'
+  $aclProcess=Start-Process -FilePath (Join-Path $env:SystemRoot 'System32/icacls.exe') -ArgumentList @(('"'+$bin+'"'),'/grant',('*'+$a.sid+':(OI)(CI)(RX)'),('*'+$b.sid+':(OI)(CI)(RX)'),'/T','/Q') -PassThru -WindowStyle Hidden -RedirectStandardOutput $aclOut -RedirectStandardError $aclErr
+  $null=$aclProcess.Handle
+  if (-not $aclProcess.WaitForExit(180000)) {Stop-Process -InputObject $aclProcess -Force;throw 'Runtime RX grant timeout'}
+  $aclProcess.Refresh()
+  if ($aclProcess.ExitCode -ne 0) { throw 'Runtime RX grant failed' }
   # Nonsecret protected bootstrap has only A, Administrators and SYSTEM.
   $bootstrap=Join-Path $root 'bootstrap'
   New-Item $bootstrap -ItemType Directory | Out-Null
@@ -202,6 +207,9 @@ try {
   if ($roundtrip.emptyTables.Count -ne 0 -or $roundtrip.appExitCode -ne 0 -or $roundtrip.listenerAddress -ne '127.0.0.1') { throw 'Roundtrip result contract failed' }
   if ($roundtrip.bootstrap.health -ne $true -or $roundtrip.bootstrap.dbEndpoint -ne $true -or $roundtrip.bootstrap.forcedStopVerified -ne $true -or $roundtrip.bootstrap.npmWrapperExecuted -ne $false) { throw 'Bootstrap required result failed' }
   if ($roundtrip.bootstrap.descendantInspection -ne 'not-performed-native-inspector') { throw 'Bootstrap descendant inspection limit missing' }
+  if ($roundtrip.bootstrap.ui.assetsMatched -ne $true -or $roundtrip.bootstrap.ui.browserIdentity -ne 'restricted-probe-user' -or $roundtrip.bootstrap.ui.screenshots.Count -ne 12 -or $roundtrip.bootstrap.ui.languages.Count -ne 2) { throw 'Windows UI result gate failed' }
+  if ($roundtrip.bootstrap.ui.externalAttempts -ne 0 -or $roundtrip.bootstrap.ui.pageErrors -ne 0 -or $roundtrip.bootstrap.ui.noSandbox -ne $true -or $roundtrip.bootstrap.ui.egressScope -ne 'page-layer-only-not-OS-browser-egress') { throw 'Windows UI safety result failed' }
+  foreach ($entry in $roundtrip.bootstrap.ui.languages) { if ($entry.lang -notin @('en','ar') -or $entry.patientCreated -ne $true -or $entry.patientReadback -ne $true -or $entry.department -ne $true -or $entry.bed -ne $true -or $entry.missingApiNotSpa -ne $true) { throw 'Windows UI language result failed' } }
   Add-Check 'roundtrip' $roundtrip
   Add-Check 'roundtripStages' (Read-PgStages $probeHome)
   if (-not (Test-Path (Join-Path $probeHome 'roundtrip-secrets.json'))) { throw 'Required generated-value scan list missing' }
@@ -214,6 +222,8 @@ try {
   if ((Get-Acl -LiteralPath $probeHome).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $a.sid) { throw 'Final owner mismatch' }
   $report['secretScan']=Scan-PrivateReport $report
   if (-not $report.secretScan) { throw 'Generated-value scan failed' }
+  if ($script:scanDiagnostic.listCount -ne 24) { throw 'Windows UI complete scan count mismatch' }
+  $report['scanListCount']=24
   $report.complete=$true
 } catch {
   # Do not emit raw native/credential exception strings. Preserve failure stage only.
@@ -234,7 +244,7 @@ try {
     $helperFailurePath=Join-Path $probeHome 'helper-failure.json'
     if (Test-Path $helperFailurePath) {
       try {$helperFailure=Get-Content $helperFailurePath -Raw | ConvertFrom-Json
-        if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close','main-prepare','main-config','main-build','main-launch','main-health','main-demo','main-patients','main-terminate','main-path','main-port-pre','inspector-spawn','inspector-timeout','inspector-nonzero','inspector-json','inspector-shape','inspector-false')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
+        if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close','main-prepare','main-config','main-build','main-launch','main-health','main-demo','main-patients','main-terminate','main-path','main-port-pre','inspector-spawn','inspector-timeout','inspector-nonzero','inspector-json','inspector-shape','inspector-false','ui-launch','ui-launch-timeout','ui-launch-failed','ui-first-load','ui-workspace','ui-admin','ui-patient','ui-scan')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
         if ($helperFailure.childTermination -in @('not-started','running','exit-zero','exit-startup','exit-deadline','exit-close','exit-other','signal')) {$report['childTermination']=$helperFailure.childTermination} else {$report['childTermination']='invalid'}
         if ($helperFailure.PSObject.Properties.Name -contains 'inspectorDiagnostic') {
           $d=$helperFailure.inspectorDiagnostic
@@ -276,7 +286,30 @@ try {
   if ($report.remainingStagedProcessCount -ne 0) {$cleanupOk=$false}
   $report.cleanup=$cleanupOk
   if (-not $cleanupOk) {$report.complete=$false}
+  # Home is under unique runner staging, not the deleted Windows user profile.
+  # Publish only twelve safe named images after complete scan and cleanup success.
+  $pixelDir=Join-Path $env:RUNNER_TEMP 'hms-windows-ui-pixels'
+  try {
+  if ($report.complete -eq $true -and $report.secretScan -eq $true -and $report.scanListCount -eq 24 -and $cleanupOk) {
+    if (Test-Path $pixelDir) { throw 'Fresh pixel output required' }
+    New-Item $pixelDir -ItemType Directory | Out-Null
+    foreach ($image in $roundtrip.bootstrap.ui.screenshots) {
+      if ($image.name -notmatch '^(en|ar)-(login|landing|admin-dialog|admin-setup|patient-form|patient)\.png$' -or $image.sha256 -notmatch '^[a-f0-9]{64}$') { throw 'Pixel identity invalid' }
+      $source=Join-Path $probeHome $image.name
+      if ((Get-FileHash $source -Algorithm SHA256).Hash.ToLowerInvariant() -ne $image.sha256) { throw 'Pixel source mismatch' }
+      Copy-Item -LiteralPath $source -Destination (Join-Path $pixelDir $image.name)
+      if ((Get-FileHash (Join-Path $pixelDir $image.name) -Algorithm SHA256).Hash.ToLowerInvariant() -ne $image.sha256) { throw 'Pixel copy mismatch' }
+    }
+    if (@(Get-ChildItem $pixelDir -File).Count -ne 12) { throw 'Twelve pixel copies required' }
+  }
+
+  } catch {
+    $report.complete=$false
+    $report['pixelCopyFailure']=$true
+    if (Test-Path $pixelDir) {Remove-Item -LiteralPath $pixelDir -Recurse -Force}
+  }
   $report | ConvertTo-Json -Depth 10 | Set-Content $reportPath -Encoding UTF8
   if ($script:roundtripAttempted -and $report.secretScan -eq $false) { Write-Error 'Generated-value scan failed; only minimal diagnostics retained' }
+  if ($report.Contains('pixelCopyFailure')) {Write-Error 'Pixel copy failed; no images published'}
   if (-not $cleanupOk) { Write-Error 'Probe cleanup incomplete on disposable runner' }
 }
