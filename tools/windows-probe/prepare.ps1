@@ -62,3 +62,7 @@ Copy-Item tools/windows-probe/prepare-main.cjs,tools/windows-probe/bootstrap-mai
 & (Join-Path $bin 'node.exe') (Join-Path $bin 'prepare-main.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Explicit bootstrap preparation failed' }
 Write-Output 'Pinned native probe preparation complete. No package or application launch claimed.'
+
+Copy-Item tools/windows-probe/prepare-ui.cjs,tools/windows-probe/ui-main.cjs $bin
+& (Join-Path $bin 'node.exe') (Join-Path $bin 'prepare-ui.cjs')
+if ($LASTEXITCODE -ne 0) { throw 'Windows production frontend preparation failed' }
