@@ -8,8 +8,8 @@ module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,
   const powershell=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
   let child,stopped=false,exitCategory='not-started';
   const inspect=mode=>{
-    const r=spawnSync(powershell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(base,'bootstrap-inspect.ps1'),'-Mode',mode,'-ChildId',String(child?.pid||0)],{encoding:'utf8',timeout:10000,windowsHide:true,env:{SystemRoot:process.env.SystemRoot,TEMP:home,TMP:home}});
-    const diagnostic={errorCode:r.error?(['ETIMEDOUT','ENOENT','EPERM','EACCES'].includes(r.error.code)?r.error.code:'other'):'none',exitStatus:r.status===null?'null':r.status===0?'zero':'nonzero',stdoutNonempty:typeof r.stdout==='string'&&r.stdout.length>0,stderrNonempty:typeof r.stderr==='string'&&r.stderr.length>0};
+    const r=spawnSync(powershell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(base,'bootstrap-inspect.ps1'),'-Mode',mode,'-ChildId',String(child?.pid||0)],{encoding:'utf8',timeout:20000,windowsHide:true,env:{SystemRoot:process.env.SystemRoot,TEMP:home,TMP:home}});
+    const diagnostic={mode,errorCode:r.error?(['ETIMEDOUT','ENOENT','EPERM','EACCES'].includes(r.error.code)?r.error.code:'other'):'none',exitStatus:r.status===null?'null':r.status===0?'zero':'nonzero',stdoutNonempty:typeof r.stdout==='string'&&r.stdout.length>0,stderrNonempty:typeof r.stderr==='string'&&r.stderr.length>0};
     const fail=token=>{onDiagnostic(diagnostic);onPhase(token);throw Error('Fixed inspector failure');};
     if(r.error)fail(r.error.code==='ETIMEDOUT'?'inspector-timeout':'inspector-spawn');
     if(r.status!==0)fail('inspector-nonzero');
