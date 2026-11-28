@@ -312,6 +312,7 @@ test("explicit CLI verify missing manifest fails while library remains warning",
     new URL("./build-manifest.mjs", import.meta.url),
     join(r, "local-demo/build-manifest.mjs"),
   );
+  fs.copyFileSync(new URL("./platform-path.mjs", import.meta.url), join(r, "local-demo/platform-path.mjs"));
   const result = await new Promise((ok, bad) => {
     const p = spawn(process.execPath, [
       join(r, "local-demo/build-manifest.mjs"),
