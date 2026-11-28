@@ -201,6 +201,7 @@ try {
   }
   if ($roundtrip.emptyTables.Count -ne 0 -or $roundtrip.appExitCode -ne 0 -or $roundtrip.listenerAddress -ne '127.0.0.1') { throw 'Roundtrip result contract failed' }
   if ($roundtrip.bootstrap.health -ne $true -or $roundtrip.bootstrap.dbEndpoint -ne $true -or $roundtrip.bootstrap.forcedStopVerified -ne $true -or $roundtrip.bootstrap.npmWrapperExecuted -ne $false) { throw 'Bootstrap required result failed' }
+  if ($roundtrip.bootstrap.descendantInspection -ne 'not-performed-native-inspector') { throw 'Bootstrap descendant inspection limit missing' }
   Add-Check 'roundtrip' $roundtrip
   Add-Check 'roundtripStages' (Read-PgStages $probeHome)
   if (-not (Test-Path (Join-Path $probeHome 'roundtrip-secrets.json'))) { throw 'Required generated-value scan list missing' }
