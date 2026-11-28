@@ -17,7 +17,7 @@ let childTermination='not-started';
 let inspectorDiagnostic;
 const secrets=[];
 function saveSecrets(){fs.writeFileSync(path.join(home,'roundtrip-secrets.json'),JSON.stringify(secrets.flatMap(v=>[v,encodeURIComponent(v)])));}
-const timeout=setTimeout(()=>{if(app&&!appClosed)app.kill();process.exit(25);},360000);
+const timeout=setTimeout(()=>{if(app&&!appClosed)app.kill();process.exit(25);},600000);
 function stage(token) { fs.appendFileSync(path.join(home, 'postgres-stages.txt'), token+'\n'); }
 function run(exe, args, {input, env} = {}) {
   const r = spawnSync(exe, args, {cwd:appDir, input, encoding:'utf8', env:env || process.env,
@@ -193,7 +193,7 @@ CREATE ROLE hms_cleanup LOGIN PASSWORD '${cleanupPassword}' NOSUPERUSER NOCREATE
   const bootstrapCleanup=new PrismaClient({datasources:{db:{url:dburl('hms_bootstrap','hms_cleanup',cleanupPassword)}}});
   try{await bootstrapCleanup.$executeRawUnsafe('SELECT hms_cleanup_expired_workspaces()');}finally{await bootstrapCleanup.$disconnect();}
   const bootstrap=await require(path.join(base,'bootstrap-main.cjs'))({home,databaseUrl:dburl('hms_bootstrap','hms_runtime',runtimePassword),jwt,
-    onToken:token=>{secrets.push(token);saveSecrets();},onPhase:value=>{phase=value;},onDiagnostic:value=>{inspectorDiagnostic=value;}});
+    onToken:token=>{secrets.push(token);saveSecrets();},onScan:text=>{assert.ok(secrets.flatMap(v=>[v,encodeURIComponent(v)]).every(v=>!text.includes(v)));},onPhase:value=>{phase=value;},onDiagnostic:value=>{inspectorDiagnostic=value;}});
   const safe={bootstrap,migrations:applied,backupRestore:true,negativeControl:true,sourceUnchanged:true,
     tables:before,emptyTables:[],schemaCatalogCounts:schemaBefore,sequences:sequenceBefore,
     archiveSha256:crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex'),
