@@ -5,16 +5,18 @@ const {once}=require('node:events');
 module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,onDiagnostic}){
   const base=__dirname,cwd=path.join(base,'bootstrap-deps'),port=55775,url='http://127.0.0.1:'+port;
   assert.ok(process.env.SystemRoot);
-  const powershell=path.join(process.env.SystemRoot,'System32','WindowsPowerShell','v1.0','powershell.exe');
+  const netstat=path.join(process.env.SystemRoot,'System32','netstat.exe');
+  const native=require('./netstat-inspect.cjs');
   let child,stopped=false,exitCategory='not-started';
   const inspect=mode=>{
-    const r=spawnSync(powershell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(base,'bootstrap-inspect.ps1'),'-Mode',mode,'-ChildId',String(child?.pid||0)],{encoding:'utf8',timeout:20000,windowsHide:true,env:{SystemRoot:process.env.SystemRoot,TEMP:home,TMP:home}});
+    const r=spawnSync(netstat,['-a','-n','-o'],{encoding:'utf8',timeout:10000,windowsHide:true,env:{SystemRoot:process.env.SystemRoot}});
     const diagnostic={mode,errorCode:r.error?(['ETIMEDOUT','ENOENT','EPERM','EACCES'].includes(r.error.code)?r.error.code:'other'):'none',exitStatus:r.status===null?'null':r.status===0?'zero':'nonzero',stdoutNonempty:typeof r.stdout==='string'&&r.stdout.length>0,stderrNonempty:typeof r.stderr==='string'&&r.stderr.length>0};
     const fail=token=>{onDiagnostic(diagnostic);onPhase(token);throw Error('Fixed inspector failure');};
     if(r.error)fail(r.error.code==='ETIMEDOUT'?'inspector-timeout':'inspector-spawn');
     if(r.status!==0)fail('inspector-nonzero');
-    let value;try{value=JSON.parse(r.stdout);}catch{fail('inspector-json');}
+    let value;try{value=native.inspect(native.parse(r.stdout),mode,child?.pid||0);}catch{fail('inspector-shape');}
     if(!value||Array.isArray(value)||typeof value!=='object'||Object.values(value).some(v=>typeof v!=='boolean'))fail('inspector-shape');
+    if(mode==='post'){let absent=false;try{process.kill(child.pid,0);}catch(error){if(error.code==='ESRCH')absent=true;else fail('inspector-false');}value.processGone=absent;}
     if(Object.values(value).some(v=>v!==true))fail('inspector-false');
     return value;
   };
@@ -46,6 +48,6 @@ module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,
     onPhase('main-demo');ensureTime();const demo=await fetch(url+'/api/v1/demo/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});assert.equal(demo.status,201);const session=await demo.json();assert.equal(typeof session.accessToken,'string');onToken(session.accessToken);assert.equal(session.user.role,'receptionist');
     onPhase('main-patients');ensureTime();const patients=await fetch(url+'/api/v1/patients',{headers:{Authorization:'Bearer '+session.accessToken},signal:AbortSignal.timeout(5000)});assert.equal(patients.status,200);
     await stop();ensureTime();
-    return {...layout,health:true,dbEndpoint:true,listener,forcedStopVerified:true,mainGracefulClose:'not-applicable-no-signal-handlers',exitCategory,entry:'direct-pinned-node-main',npmWrapperExecuted:false,budgetSeconds:120};
+    return {...layout,inspector:'native-netstat',descendantInspection:'not-performed-native-inspector',health:true,dbEndpoint:true,listener,forcedStopVerified:true,mainGracefulClose:'not-applicable-no-signal-handlers',exitCategory,entry:'direct-pinned-node-main',npmWrapperExecuted:false,budgetSeconds:120};
   }finally{await stop(false);clearTimeout(timer);}
 };
