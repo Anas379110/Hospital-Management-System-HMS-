@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { createHash } from "node:crypto";
 import { verifyManifest, RECIPE } from "./build-manifest.mjs";
+import { privateTarget } from "./platform-path.mjs";
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export async function inspect({
   root = defaultRoot,
@@ -82,8 +83,8 @@ export async function inspect({
     if (!target)
       throw Error("Supply --dir for the future private demo target.");
     target = resolve(target);
-    if (target === root || target.startsWith(root + "/") || target === "/")
-      throw Error("Choose target outside repository.");
+    try { privateTarget(root, target); }
+    catch { throw Error("Choose target outside repository."); }
     if (present(target))
       throw Error("Target already exists; init never overwrites.");
     let parent = dirname(target);
@@ -97,8 +98,8 @@ export async function inspect({
     const actual = realpathSync(parent);
     if (!lstatSync(actual).isDirectory())
       throw Error("Resolved parent is not a directory.");
-    if (actual === root || actual.startsWith(root + "/"))
-      throw Error("Target resolves inside repository through a symlink.");
+    try { privateTarget(root, actual, process.platform, { forbidRoot: false }); }
+    catch { throw Error("Target resolves inside repository through a symlink."); }
     accessSync(parent, constants.W_OK | constants.X_OK);
     return "Target absent; nearest existing parent is writable. No target created.";
   });
