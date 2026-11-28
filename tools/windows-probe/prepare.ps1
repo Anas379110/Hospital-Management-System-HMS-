@@ -58,4 +58,7 @@ try {
   if (-not (Test-Path -LiteralPath (Join-Path $app 'dist/app.factory.js') -PathType Leaf)) { throw 'Staged factory build contract failed' }
 } finally { Pop-Location }
 Copy-Item tools/windows-probe/child.ps1,tools/windows-probe/native.cjs,tools/windows-probe/roundtrip.cjs,tools/windows-probe/app-child.cjs,tools/windows-probe/roundtrip-seed.sql $bin
+Copy-Item tools/windows-probe/prepare-main.cjs,tools/windows-probe/bootstrap-main.cjs,tools/windows-probe/bootstrap-inspect.ps1 $bin
+& (Join-Path $bin 'node.exe') (Join-Path $bin 'prepare-main.cjs')
+if ($LASTEXITCODE -ne 0) { throw 'Explicit bootstrap preparation failed' }
 Write-Output 'Pinned native probe preparation complete. No package or application launch claimed.'
