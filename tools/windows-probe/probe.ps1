@@ -233,8 +233,14 @@ try {
     $helperFailurePath=Join-Path $probeHome 'helper-failure.json'
     if (Test-Path $helperFailurePath) {
       try {$helperFailure=Get-Content $helperFailurePath -Raw | ConvertFrom-Json
-        if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close','main-prepare','main-config','main-build','main-launch','main-health','main-demo','main-patients','main-terminate')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
+        if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close','main-prepare','main-config','main-build','main-launch','main-health','main-demo','main-patients','main-terminate','main-path','main-port-pre','inspector-spawn','inspector-timeout','inspector-nonzero','inspector-json','inspector-shape','inspector-false')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
         if ($helperFailure.childTermination -in @('not-started','running','exit-zero','exit-startup','exit-deadline','exit-close','exit-other','signal')) {$report['childTermination']=$helperFailure.childTermination} else {$report['childTermination']='invalid'}
+        if ($helperFailure.PSObject.Properties.Name -contains 'inspectorDiagnostic') {
+          $d=$helperFailure.inspectorDiagnostic
+          if ($d.errorCode -in @('none','ETIMEDOUT','ENOENT','EPERM','EACCES','other') -and $d.exitStatus -in @('null','zero','nonzero') -and $d.stdoutNonempty -is [bool] -and $d.stderrNonempty -is [bool]) {
+            $report['inspectorDiagnostic']=@{errorCode=$d.errorCode;exitStatus=$d.exitStatus;stdoutNonempty=$d.stdoutNonempty;stderrNonempty=$d.stderrNonempty}
+          } else {$report['inspectorDiagnostic']=@{invalid=$true}}
+        }
       } catch {}
     }
     Remove-Item (Join-Path $probeHome 'roundtrip-secrets.json') -Force -ErrorAction SilentlyContinue
