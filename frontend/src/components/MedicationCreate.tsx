@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCreateMedication } from '../hooks/usePharmacy';
 import { getApiErrorCode, getApiErrorMessage } from '../api/client';
 import { isCurrentSession, sessionEpoch } from '../api/sessionIsolation';
-import { emptyMedicationDraft, medicationCreateHeld, medicationInput, type MedicationDraft } from './medicationCreate';
+import { emptyMedicationDraft, medicationCreateHeld, medicationInput, type MedicationDraft } from './medicationCreateState';
 import { acknowledgeMedicationCreate } from '../api/medicationCreateWrite';
 import type { Medication } from '../types/pharmacy';
 
