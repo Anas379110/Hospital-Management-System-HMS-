@@ -237,8 +237,8 @@ try {
         if ($helperFailure.childTermination -in @('not-started','running','exit-zero','exit-startup','exit-deadline','exit-close','exit-other','signal')) {$report['childTermination']=$helperFailure.childTermination} else {$report['childTermination']='invalid'}
         if ($helperFailure.PSObject.Properties.Name -contains 'inspectorDiagnostic') {
           $d=$helperFailure.inspectorDiagnostic
-          if ($d.errorCode -in @('none','ETIMEDOUT','ENOENT','EPERM','EACCES','other') -and $d.exitStatus -in @('null','zero','nonzero') -and $d.stdoutNonempty -is [bool] -and $d.stderrNonempty -is [bool]) {
-            $report['inspectorDiagnostic']=@{errorCode=$d.errorCode;exitStatus=$d.exitStatus;stdoutNonempty=$d.stdoutNonempty;stderrNonempty=$d.stderrNonempty}
+          if ($d.mode -in @('pre','running','post') -and $d.errorCode -in @('none','ETIMEDOUT','ENOENT','EPERM','EACCES','other') -and $d.exitStatus -in @('null','zero','nonzero') -and $d.stdoutNonempty -is [bool] -and $d.stderrNonempty -is [bool]) {
+            $report['inspectorDiagnostic']=@{mode=$d.mode;errorCode=$d.errorCode;exitStatus=$d.exitStatus;stdoutNonempty=$d.stdoutNonempty;stderrNonempty=$d.stderrNonempty}
           } else {$report['inspectorDiagnostic']=@{invalid=$true}}
         }
       } catch {}
