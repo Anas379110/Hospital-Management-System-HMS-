@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawn,spawnSync}=require('node:child_process');
 const {once}=require('node:events');
-module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,onDiagnostic,onScan}){
+module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,onDiagnostic,onScan,onUiDiagnostic,onBootstrapExit}){
   const base=__dirname,cwd=path.join(base,'bootstrap-deps'),port=55775,url='http://127.0.0.1:'+port;
   assert.ok(process.env.SystemRoot);
   const netstat=path.join(process.env.SystemRoot,'System32','netstat.exe');
@@ -48,8 +48,8 @@ module.exports=async function qualifyMain({home,databaseUrl,jwt,onToken,onPhase,
     onPhase('main-demo');ensureTime();const demo=await fetch(url+'/api/v1/demo/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}',signal:AbortSignal.timeout(5000)});assert.equal(demo.status,201);const session=await demo.json();assert.equal(typeof session.accessToken,'string');onToken(session.accessToken);assert.equal(session.user.role,'receptionist');
     onPhase('main-patients');ensureTime();const patients=await fetch(url+'/api/v1/patients',{headers:{Authorization:'Bearer '+session.accessToken},signal:AbortSignal.timeout(5000)});assert.equal(patients.status,200);
     process.env.PLAYWRIGHT_BROWSERS_PATH=path.join(base,'browser-cache');
-    ensureTime();const ui=await Promise.race([require('./ui-main.cjs')({home,onToken,onPhase,onScan}),new Promise((_,reject)=>setTimeout(()=>reject(Error('UI bounded deadline')),300000).unref())]);
+    ensureTime();const ui=await Promise.race([require('./ui-main.cjs')({home,onToken,onPhase,onScan,onUiDiagnostic}),new Promise((_,reject)=>setTimeout(()=>reject(Error('UI bounded deadline')),300000).unref())]);
     await stop();
     return {...layout,ui,inspector:'native-netstat',descendantInspection:'not-performed-native-inspector',health:true,dbEndpoint:true,listener,forcedStopVerified:true,mainGracefulClose:'not-applicable-no-signal-handlers',exitCategory,entry:'direct-pinned-node-main',npmWrapperExecuted:false,budgetSeconds:360};
-  }finally{await stop(false);clearTimeout(timer);}
+  }finally{try{await stop(false);}finally{clearTimeout(timer);onBootstrapExit(exitCategory);}}
 };
