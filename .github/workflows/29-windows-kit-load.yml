@@ -1,0 +1,33 @@
+name: HMS R19 assembly and load qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-kit-load.yml'
+      - 'tools/windows-kit/**'
+permissions:
+  contents: read
+concurrency:
+  group: hms-r19-kit-load-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualification:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Reviewed pinned preparation assembly and load only
+        timeout-minutes: 40
+        shell: powershell
+        run: ./tools/windows-kit/r19.ps1
+      - name: Upload typed sanitized success or failure evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r19-assembly-load-evidence
+          path: ${{ runner.temp }}/hms-r19-report.json
+          if-no-files-found: error
+          retention-days: 7
