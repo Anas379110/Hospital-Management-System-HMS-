@@ -29,7 +29,7 @@ The stated UC1 alternative requires durable workflow, not a client-only list. Op
 
 ## 5. Duplicate patient and billing edges
 
-National-ID duplicate warning can extend current exact name+DOB warning without hard-blocking registration. Need normalization policy and whether concurrent duplicate warnings should be serialized. DOB/gender correction needs explicit permission/audit scope, not a silent removal of the existing guardrail. Zero-responsibility invoices need a deliberate settled/paid/unpaid interpretation; no money is processed, but staff-facing totals/status must agree. Tests should cover0%,100%,zero-priced items and repeated payments.
+National-ID duplicate warning can extend current exact name+DOB warning without hard-blocking registration. Need normalization policy and whether concurrent duplicate warnings should be serialized. DOB/gender correction decided 2026-11-29: Admin only with redacted audit (see PRODUCT-POLICY-PLAN.md). Earlier text: needed explicit permission/audit scope, not a silent removal of the existing guardrail. Zero-responsibility invoices need a deliberate settled/paid/unpaid interpretation; no money is processed, but staff-facing totals/status must agree. Tests should cover0%,100%,zero-priced items and repeated payments.
 
 ## 6. Resilience toward the original target
 
@@ -39,3 +39,4 @@ Current transactions/rollback and scoped unknown-write handling are narrower tha
 - Local intranet deployment: package all runtime assets, explicitly inventory external calls, pin dependencies, verify browser works without internet, document local HTTPS/auth setup and daily backup/restore. A disposable PostgreSQL process-crash/restart test plus `pg_dump`/restore checks can provide source-grounded engineering evidence without pretending to certify power-loss hardware durability. True power protection/WAL/storage guarantees require the intended machine and backup media, outside an app-only test.
 
 Recommendation: develop repeatable local offline deployment and disposable crash+backup/restore qualification first, with explicit RPO/RTO targets and limitations. Compare plain `pg_dump` scheduled backups versus physical/WAL archives before selecting a retention architecture. A local process crash is not a sudden hardware power cut. Existing fictional-demo24hour cleanup is not suitable real-record retention and must never be silently reused for real hospital data.
+

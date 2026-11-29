@@ -6,9 +6,9 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 describe('PatientsService', () => {
   let service: PatientsService;
   let prisma: {
-    $transaction: jest.Mock;
-    $executeRaw: jest.Mock;
-    $queryRaw: jest.Mock;
+    $$transaction: jest.Mock;
+    $$executeRaw: jest.Mock;
+    $$queryRaw: jest.Mock;
     user: { findUnique: jest.Mock };
     auditLog: { create: jest.Mock };
     patient: {
@@ -23,9 +23,9 @@ describe('PatientsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      $transaction: jest.fn(callback => callback(prisma)),
-      $executeRaw: jest.fn().mockResolvedValue(1),
-      $queryRaw: jest.fn().mockImplementation(async () => [{ next: BigInt((await prisma.patient.count()) + 1) }]),
+      $$transaction: jest.fn(callback => callback(prisma)),
+      $$executeRaw: jest.fn().mockResolvedValue(1),
+      $$queryRaw: jest.fn().mockImplementation(async () => [{ next: BigInt((await prisma.patient.count()) + 1) }]),
       user: { findUnique: jest.fn().mockResolvedValue({ id: "user-1", role: "receptionist", isActive: true }) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       patient: {
@@ -86,17 +86,17 @@ describe('PatientsService', () => {
     prisma.patient.findFirst.mockResolvedValue(null);
     prisma.patient.create.mockImplementation(({ data }) => Promise.resolve({ id: 'p1', ...data }));
     await service.create(baseDto, 'user-1');
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
-    expect(prisma.user.findUnique.mock.invocationCallOrder[0]).toBeLessThan(prisma.$executeRaw.mock.invocationCallOrder[0]);
-    expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(prisma.patient.findFirst.mock.invocationCallOrder[0]);
-    expect(prisma.patient.findFirst.mock.invocationCallOrder[0]).toBeLessThan(prisma.$queryRaw.mock.invocationCallOrder[0]);
+    expect(prisma.$$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.user.findUnique.mock.invocationCallOrder[0]).toBeLessThan(prisma.$$executeRaw.mock.invocationCallOrder[0]);
+    expect(prisma.$$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(prisma.patient.findFirst.mock.invocationCallOrder[0]);
+    expect(prisma.patient.findFirst.mock.invocationCallOrder[0]).toBeLessThan(prisma.$$queryRaw.mock.invocationCallOrder[0]);
   });
 
   it('explicit override still acquires the same lock without checking duplicates', async () => {
     prisma.patient.count.mockResolvedValue(0);
     prisma.patient.create.mockImplementation(({ data }) => Promise.resolve({ id: 'p1', ...data }));
     await service.create(baseDto, 'user-1', true);
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.patient.findFirst).not.toHaveBeenCalled();
   });
 
@@ -138,4 +138,28 @@ describe('PatientsService', () => {
 
     expect(result).toEqual(patient);
   });
+  it.each([{dateOfBirth:'2000-02-29'}, {gender:'female' as const}, {gender:'male' as const, phone:'Changed'}])('rejects receptionist correction presence, no partial mutation', async dto => {
+    await expect(service.update('p1', dto, 'user-1')).rejects.toMatchObject({status:403});
+    expect(prisma.patient.update).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+  it('admin correction converts date, atomically records redacted changed fields', async () => {
+    prisma.user.findUnique.mockResolvedValue({id:'admin',role:'admin',isActive:true});
+    prisma.$$queryRaw.mockResolvedValue([]);
+    const before={id:'p1',...baseDto,dateOfBirth:new Date('1990-01-01')};
+    prisma.patient.findUnique.mockResolvedValue(before);
+    prisma.patient.update.mockImplementation(({data})=>Promise.resolve({...before,...data}));
+    await service.update('p1',{dateOfBirth:'2000-02-29',gender:'female'},'admin');
+    expect(prisma.patient.update).toHaveBeenCalledWith({where:{id:'p1'},data:{dateOfBirth:new Date('2000-02-29'),gender:'female'}});
+    const audit=prisma.auditLog.create.mock.calls[0][0].data;
+    expect(audit.newValue.changedFields).toEqual(expect.arrayContaining(['dateOfBirth','gender']));
+    expect(audit.newValue.dateOfBirth).toBe('[REDACTED]');expect(audit.oldValue.gender).toBe('[REDACTED]');
+  });
+  it('inactive admin cannot correct demographics', async () => {
+    prisma.user.findUnique.mockResolvedValue({id:'admin',role:'admin',isActive:false});
+    await expect(service.update('p1',{gender:'female'},'admin')).rejects.toMatchObject({status:403});
+    expect(prisma.patient.update).not.toHaveBeenCalled();
+  });
+
 });
+

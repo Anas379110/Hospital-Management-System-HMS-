@@ -25,7 +25,7 @@ describe('Native API docs HTTP, mocked DB only', () => {
     expect(res.body.components.schemas.CreatePatientDto.required).toEqual(['fullName', 'dateOfBirth', 'gender', 'phone']);
     expect(res.body.components.schemas.CreateInvoiceDto.properties.items.maxItems).toBe(50);
     expect(res.body.paths['/api/v1/demo/role'].post.security).toEqual([{ bearer: [] }]);
-    expect(res.body.components.schemas.UpdatePatientDto.properties.dateOfBirth).toBeUndefined();
+    expect(res.body.components.schemas.UpdatePatientDto.properties.dateOfBirth.description).toContain('Admin-only');
   });
   it('serves native Swagger UI and bundled initializer without DB access', async () => {
     await request(app.getHttpServer()).get('/api/docs/').expect(200).expect(/swagger-ui/);
@@ -34,3 +34,4 @@ describe('Native API docs HTTP, mocked DB only', () => {
     expect(res.text).toContain('insuranceCoveragePercent');
   });
 });
+

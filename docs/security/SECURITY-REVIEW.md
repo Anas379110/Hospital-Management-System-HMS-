@@ -2,7 +2,7 @@
 
 # Current security review status
 
-Fictional-data demonstration only. Current code and reproducible tests supersede earlier historical mitigation claims. No hospital/legal certification or permanent no-loss guarantee.
+Real project tested with fictional data; the public deployment is a demonstration with fictional data only. Current code and reproducible tests supersede earlier historical mitigation claims. No hospital/legal certification or permanent no-loss guarantee.
 
 ## Implemented and locally exercised
 
@@ -19,3 +19,4 @@ Audit read audience, denied/auth/read event policy and retention are not decided
 Current app uses static bundled translations, no untrusted deep resource merge; i18next advisory remains in graph. Dependency scans still show moderate production and high development-tooling findings, not accepted or erased. See VERIFICATION.md for last counts. Insurance coverage0..100 is existing demo scope, no real policy validation or gateway. No stricter business approval policy is invented.
 
 Public-demo session isolation, no reusable privileged demo credentials, load/performance, wider accessibility, actual CI, hosted backup/restore/rollback/health checks remain gates. Real personal data must not be introduced. All automated DB runners require isolated disposable hms_test databases and retain the fictional test data; no live migration authorized by these instructions.
+

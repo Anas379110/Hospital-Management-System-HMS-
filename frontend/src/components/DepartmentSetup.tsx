@@ -1,5 +1,5 @@
 import { setupError } from './setupError';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import type { Department, Bed } from '../types/departments';
 type Target = { mode: 'createDepartment' | 'renameDepartment' | 'deleteDepartment' | 'createBed' | 'renameBed' | 'deleteBed' | 'maintenance'; bed?: Bed; status?: 'available' | 'maintenance' };
 export default function DepartmentSetup({ department, beds, onDeleted }: { department?: Department; beds?: Bed[]; onDeleted: () => void }) {
   const { t } = useTranslation();
+  const safetyId = useId();
   const client = useQueryClient();
   const [target, setTarget] = useState<Target | null>(null);
   const [nameAr, setAr] = useState(''), [nameEn, setEn] = useState(''), [number, setNumber] = useState('');
@@ -61,16 +62,17 @@ export default function DepartmentSetup({ department, beds, onDeleted }: { depar
         <Button color="error" onClick={() => open({ mode: 'deleteBed', bed })}>{t('setup.deleteBed')}</Button>
       </>}
     </Stack>)}
-    <Dialog open={!!target} onClose={() => { if (!mutation.isPending) setTarget(null); }} fullWidth maxWidth="sm">
+    <Dialog open={!!target} aria-describedby={safetyId} onClose={() => { if (!mutation.isPending) setTarget(null); }} fullWidth maxWidth="sm">
       <DialogTitle>{t(target?.mode === 'maintenance' ? target.status === 'maintenance' ? 'setup.makeMaintenance' : 'setup.makeAvailable' : 'setup.' + (target?.mode ?? 'title'))}</DialogTitle>
       <DialogContent>
-        <Typography mb={2}>{t('setup.safety')}</Typography>
+        <Typography id={safetyId} mb={2}>{t('setup.safety')}</Typography>
         {target?.bed && <Typography><bdi>{target.bed.bedNumber}</bdi></Typography>}
         {names && <><TextField autoFocus fullWidth margin="normal" label={t('setup.nameAr')} value={nameAr} inputProps={{ maxLength: 120 }} onChange={e => setAr(e.target.value)} /><TextField fullWidth margin="normal" label={t('setup.nameEn')} value={nameEn} inputProps={{ maxLength: 120 }} onChange={e => setEn(e.target.value)} /></>}
         {label && <TextField autoFocus fullWidth margin="normal" label={t('setup.bedNumber')} value={number} inputProps={{ maxLength: 40 }} onChange={e => setNumber(e.target.value)} />}
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
-      <DialogActions><Button disabled={mutation.isPending} onClick={() => setTarget(null)}>{t('departments.cancel')}</Button><Button variant="contained" disabled={mutation.isPending || !!(names && (!nameAr.trim() || !nameEn.trim())) || !!(label && !number.trim())} onClick={() => void save()}>{t('setup.confirm')}</Button></DialogActions>
+      <DialogActions><Button autoFocus={!names && !label} disabled={mutation.isPending} onClick={() => setTarget(null)}>{t('departments.cancel')}</Button><Button variant="contained" disabled={mutation.isPending || !!(names && (!nameAr.trim() || !nameEn.trim())) || !!(label && !number.trim())} onClick={() => void save()}>{t('setup.confirm')}</Button></DialogActions>
     </Dialog>
   </Box>;
 }
+

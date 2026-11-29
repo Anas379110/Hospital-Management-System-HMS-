@@ -30,7 +30,7 @@ describe('Documentation validator boundaries, no DB',()=>{
   ...[0,1,10000,10001].map(n=>({name:'page '+n,dto:FindAppointmentsDto,value:{page:String(n)},schema:'FindAppointmentsDto',field:'page',n})),
   ...[1,2,100,101].map(n=>({name:'search '+n,dto:SearchUsersDto,value:{search:'x'.repeat(n)},schema:'SearchUsersDto',field:'search',n})),
  ];
- it.each(rows)('$name matches actual documented boundary',async row=>{
+ it.each(rows)('$$name matches actual documented boundary',async row=>{
   // Search DTOs are flattened into actual query parameters, not components.
   let property: Record<string,unknown>;
   if(row.schema==='FindAppointmentsDto'||row.schema==='SearchUsersDto'){const route=row.schema==='FindAppointmentsDto'?'/api/v1/appointments':'/api/v1/users';const parameters=document.paths[route].get!.parameters as {in:string;name:string;schema:Record<string,unknown>}[];property=parameters.find(p=>p.in==='query'&&p.name===row.field)!.schema;}
@@ -40,11 +40,13 @@ describe('Documentation validator boundaries, no DB',()=>{
   const action=pipe.transform(row.value,{type:row.schema==='FindAppointmentsDto'||row.schema==='SearchUsersDto'?'query':'body',metatype:row.dto});
   if(accepts)await expect(action).resolves.toBeDefined();else await expect(action).rejects.toMatchObject({status:400});
  });
- it('updates retain six optional fields and reject non-nullable field nulls',async()=>{
-  const s=schemas!.schemas!.UpdatePatientDto as {required?:string[];properties:Record<string,unknown>};expect(s.required).toBeUndefined();expect(Object.keys(s.properties).sort()).toEqual(['fullName','phone','nationalId','address','emergencyContactName','emergencyContactPhone'].sort());
+ it('updates retain six ordinary plus two admin correction optional fields and reject non-nullable field nulls',async()=>{
+  const s=schemas!.schemas!.UpdatePatientDto as {required?:string[];properties:Record<string,unknown>};expect(s.required).toBeUndefined();expect(Object.keys(s.properties).sort()).toEqual(['fullName','phone','nationalId','address','emergencyContactName','emergencyContactPhone','dateOfBirth','gender'].sort());
   await expect(pipe.transform({fullName:null,phone:null},{type:'body',metatype:UpdatePatientDto})).rejects.toMatchObject({status:400});
   await expect(pipe.transform({},{type:'body',metatype:UpdatePatientDto})).resolves.toEqual({});
   await expect(pipe.transform({address:null,nationalId:null,emergencyContactName:null,emergencyContactPhone:null},{type:'body',metatype:UpdatePatientDto})).resolves.toMatchObject({address:null,nationalId:null,emergencyContactName:null,emergencyContactPhone:null});
  });
- it.each(['dateOfBirth','gender'])('protected %s patch rejects400 instead of silently stripping',async field=>{await expect(pipe.transform({[field]:field==='gender'?'male':'2000-01-01'},{type:'body',metatype:UpdatePatientDto})).rejects.toMatchObject({status:400});});
+ it.each(['dateOfBirth','gender'])('valid correction %s survives validation; actor authorization occurs in transaction',async field=>{await expect(pipe.transform({[field]:field==='gender'?'male':'2000-01-01'},{type:'body',metatype:UpdatePatientDto})).resolves.toHaveProperty(field);});
+ it.each([{dateOfBirth:null},{gender:null},{gender:'invalid'},{dateOfBirth:'2001-02-29'},{dateOfBirth:'garbage'}])('invalid correction %j rejects400',async input=>{await expect(pipe.transform(input,{type:'body',metatype:UpdatePatientDto})).rejects.toMatchObject({status:400});});
 });
+

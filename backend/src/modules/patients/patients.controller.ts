@@ -1,3 +1,7 @@
+import { parsePatientSearch } from './patient-search';
+import { PatientSearchPageResponseDto } from './dto/patient-search-response.dto';
+import { demoMode } from '../../prisma/workspace-context';
+import { UnauthorizedException } from '@nestjs/common';
 import { EncounterWithPrescriptionsResponseDto } from '../encounters/dto/clinical-response.dto';
 import { ApiErrorResponseDto } from '../../common/dto/api-error-response.dto';
 import { PatientIdentityResponseDto, PatientResponseDto } from './dto/patient-response.dto';
@@ -15,7 +19,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { Audit } from '../../common/decorators/audit.decorator';
 
 interface AuthedRequest {
-  user: { userId: string; username: string; role: Role };
+  user: { userId: string; username: string; role: Role; workspace?: string };
 }
 
 @ApiTags('patients')
@@ -62,6 +66,26 @@ export class PatientsController {
   @ApiResponse({ status: 429, type: ApiErrorResponseDto, "description": "Rate limit exceeded"})
   search(@Query('search') search = '') {
     return this.patientsService.search(search);
+  }
+
+  @Get('search')
+  @Roles(Role.receptionist, Role.doctor, Role.nurse, Role.admin, Role.manager)
+  @ApiOperation({ summary: 'PatientsController.searchPage', description: 'Live id-ordered search, fixed20 rows; no total or snapshot guarantee. Legacy array search is unchanged.' })
+  @ApiExtension('x-roles', ['receptionist', 'doctor', 'nurse', 'admin', 'manager'])
+  @ApiExtension('x-auth', 'roles')
+  @ApiQuery({ name: 'search', required: true, schema: { type: 'string', minLength: 1, maxLength: 80 } })
+  @ApiQuery({ name: 'cursor', required: false, schema: { type: 'string', maxLength: 9216 }, description: 'Opaque nonsecret continuation; bound to current query and context for correctness, not authorization.' })
+  @ApiResponse({ status: 200, type: PatientSearchPageResponseDto })
+  @ApiResponse({ status: 400, type: ApiErrorResponseDto, description: 'Invalid query or cursor, without value echo.' })
+  @ApiResponse({ status: 401, type: ApiErrorResponseDto })
+  @ApiResponse({ status: 403, type: ApiErrorResponseDto })
+  @ApiResponse({ status: 409, type: ApiErrorResponseDto, description: 'Unsupported continuation boundary. Refine search; not automatically retried.' })
+  @ApiResponse({ status: 429, type: ApiErrorResponseDto })
+  searchPage(@Query() query: Record<string, unknown>, @Req() req: AuthedRequest) {
+    const workspace = demoMode() ? req.user.workspace : undefined;
+    if (demoMode() && !workspace) throw new UnauthorizedException();
+    const parsed = parsePatientSearch(query, workspace);
+    return this.patientsService.searchPage(parsed.search, parsed.after, workspace);
   }
 
   @Get('billing-lookup')
@@ -125,3 +149,4 @@ export class PatientsController {
     return this.patientsService.getMedicalRecords(id);
   }
 }
+

@@ -17,13 +17,15 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { usePatientsSearch } from '../hooks/usePatients';
+import { usePatientSearchPage } from '../hooks/usePatientSearchPage';
 
 export default function PatientsPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
-  const { data: patients, isLoading, isError, refetch } = usePatientsSearch(search);
   const { user } = useAuth();
+  const result = usePatientSearchPage(search, JSON.stringify(user));
+  const patients = result.page?.items;
+  const isLoading = result.loading, isError = result.error;
   const canRegister = user?.role === 'admin' || user?.role === 'receptionist';
 
   return (
@@ -46,8 +48,10 @@ export default function PatientsPage() {
         sx={{ mb: 3 }}
       />
 
-      {search.length < 2 && <Alert severity="info" icon={false}>{t('patients.startSearch')}</Alert>}
-      {isError && <Alert severity="error" action={<Button onClick={() => void refetch()}>{t('patients.retry')}</Button>}>{t('errors.generic')}</Alert>}
+      {search.trim().length < 1 && <Alert severity="info" icon={false}>{t('patients.startSearch')}</Alert>}
+      {search.trim().length > 80 && <Alert severity="warning">{t('patients.searchTooLong')}</Alert>}
+      {isError && <Alert severity="error" action={!result.boundaryError && <Button onClick={result.retry}>{t('patients.retry')}</Button>}>{t(result.boundaryError ? 'patients.continuationUnavailable' : 'errors.generic')}</Alert>}
+      {result.priorPage && <Alert severity="info">{t('patients.priorPage')}</Alert>}
 
       {isLoading && (
         <Box display="flex" justifyContent="center" py={4}>
@@ -55,13 +59,13 @@ export default function PatientsPage() {
         </Box>
       )}
 
-      {!isLoading && patients && patients.length === 0 && search.length >= 2 && (
+      {!isLoading && patients && patients.length === 0 && search.trim().length >= 1 && (
         <Typography color="text.secondary" textAlign="center" py={4}>
           {t('patients.noResults')}
         </Typography>
       )}
 
-      {!isLoading && patients && patients.length > 0 && (
+      {patients && patients.length > 0 && (
         <TableContainer component={Paper}>
           <Table sx={{ tableLayout: { xs: 'fixed', sm: 'auto' }, '& .MuiTableCell-root': { px: { xs: 1, sm: 2 }, overflowWrap: 'anywhere' }, '& .MuiButton-root': { minWidth: 0, px: { xs: 0.5, sm: 1 }, overflowWrap: 'anywhere' } }}>
             <TableHead>
@@ -75,16 +79,24 @@ export default function PatientsPage() {
             <TableBody>
               {patients.map((p) => (
                 <TableRow key={p.id} hover>
-                  <TableCell><Button component={RouterLink} to={`/patients/${p.id}`}>{p.mrn}</Button></TableCell>
-                  <TableCell><RouterLink to={`/patients/${p.id}`} style={{ color: 'inherit' }}>{p.fullName}</RouterLink></TableCell>
+                  <TableCell><Button component={RouterLink} to={`/patients/$${p.id}`}>{p.mrn}</Button></TableCell>
+                  <TableCell><RouterLink to={`/patients/$${p.id}`} style={{ color: 'inherit' }}>{p.fullName}</RouterLink></TableCell>
                   <TableCell>{p.phone}</TableCell>
-                  {canRegister && <TableCell><Button component={RouterLink} to={`/patients/${p.id}/edit`} onClick={event => event.stopPropagation()}>{t('patientEdit.edit')}</Button></TableCell>}
+                  {canRegister && <TableCell><Button component={RouterLink} to={`/patients/$${p.id}/edit`} onClick={event => event.stopPropagation()}>{t('patientEdit.edit')}</Button></TableCell>}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
       )}
+      {result.page && <Box component="nav" aria-label={t('patients.searchPages')} display="flex" flexWrap="wrap" alignItems="center" gap={1} mt={2}>
+        <Button disabled={!result.canPrevious} onClick={result.previous}>{t('patients.previousPage')}</Button>
+        <Typography role="status">{t('patients.currentPage', { page: result.pageNumber })} {t(result.page.hasMore ? 'patients.moreResults' : 'patients.searchEnd')}</Typography>
+        <Button disabled={!result.canNext} onClick={result.next}>{t('patients.nextPage')}</Button>
+        <Button disabled={isLoading} onClick={result.refresh}>{t('patients.refreshSearch')}</Button>
+        <Typography variant="body2" color="text.secondary">{t('patients.liveSearch')}</Typography>
+      </Box>}
     </Box>
   );
 }
+
