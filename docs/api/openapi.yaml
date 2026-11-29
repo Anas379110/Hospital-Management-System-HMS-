@@ -685,6 +685,10 @@
             "nullable": true,
             "type": "string"
           },
+          "dateOfBirth": {
+            "description": "ISO8601 validated date/date-time; see route notes for stricter range rules",
+            "type": "string"
+          },
           "emergencyContactName": {
             "nullable": true,
             "type": "string"
@@ -695,6 +699,13 @@
           },
           "fullName": {
             "minLength": 3,
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "male",
+              "female"
+            ],
             "type": "string"
           },
           "nationalId": {

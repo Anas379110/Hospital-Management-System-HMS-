@@ -1735,6 +1735,10 @@
             "nullable": true,
             "type": "string"
           },
+          "dateOfBirth": {
+            "description": "Admin-only correction. ISO8601 validated date/date-time; null is rejected.",
+            "type": "string"
+          },
           "emergencyContactName": {
             "nullable": true,
             "type": "string"
@@ -1745,6 +1749,14 @@
           },
           "fullName": {
             "minLength": 3,
+            "type": "string"
+          },
+          "gender": {
+            "description": "Admin-only correction; null is rejected.",
+            "enum": [
+              "male",
+              "female"
+            ],
             "type": "string"
           },
           "nationalId": {
