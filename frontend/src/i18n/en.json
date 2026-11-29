@@ -47,11 +47,22 @@
     "noResults": "No matching results",
     "loading": "Loading...",
     "searchLabel": "Find a patient",
-    "startSearch": "Enter at least two characters to find a fictional patient, or register a new patient.",
+    "startSearch": "Enter at least one character to find a fictional patient, or register a new patient.",
     "retry": "Retry",
     "invalidName": "Enter a full name with at least 3 characters.",
     "invalidDate": "Choose a date of birth.",
-    "invalidPhone": "Enter a phone number with at least 6 characters."
+    "invalidPhone": "Enter a phone number with at least 6 characters.",
+    "searchTooLong": "Use no more than 80 characters.",
+    "continuationUnavailable": "This search cannot continue. Refine the search. Retained results, if shown, are from the last successful page.",
+    "priorPage": "Showing the prior successful page, not the requested page.",
+    "searchPages": "Patient search pages",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "currentPage": "Page {{page}}",
+    "moreResults": "More matches available.",
+    "searchEnd": "End of current results.",
+    "refreshSearch": "Refresh search",
+    "liveSearch": "Results use a fixed ID order, not alphabetical order. Records may change. Refresh to see newly added matches."
   },
   "errors": {
     "generic": "An unexpected error occurred, please try again later or contact support",
@@ -284,7 +295,8 @@
     "showPatientOptions": "Show matching patients",
     "closePatientOptions": "Hide matching patients",
     "unknownHold": "Billing writes are paused in this tab. Open the invoice, or use the workspace admin audit log to check a new invoice. Only unlock after checking the result.",
-    "reconciled": "I checked the records and audit. Allow billing writes"
+    "reconciled": "I checked the records and audit. Allow billing writes",
+    "noCurrentDue": "No amount is currently due from the patient. This invoice remains open for additional items."
   },
   "users": {
     "title": "Fictional user management",
@@ -455,14 +467,16 @@
     "edit": "Edit details",
     "emergencyName": "Emergency contact name",
     "emergencyPhone": "Emergency contact phone",
-    "fixedFields": "Date of birth and gender cannot be changed here. Only ordinary demographic fields are sent.",
+    "fixedFields": "Only an admin can correct date of birth or gender. Other demographic fields remain editable here.",
     "saved": "Patient details saved",
     "saving": "Saving",
     "cancel": "Cancel and return to search",
     "unknown": "The save outcome is unknown. Do not submit again. Check current patient details and audit before continuing. A readback cannot prove that a delayed request has finished. This hold applies only to this tab. Acknowledging discards this draft and loads the latest saved details.",
     "checked": "I checked, load current details",
     "loading": "Loading patient details",
-    "loadError": "Patient details could not be loaded. The record may be unavailable in this workspace."
+    "loadError": "Patient details could not be loaded. The record may be unavailable in this workspace.",
+    "adminCorrection": "Admin correction of date of birth and gender is recorded in the audit log. Sensitive values remain redacted in that log.",
+    "invalidDate": "Enter a valid date."
   },
   "medicationCreate": {
     "title": "Add medication",

@@ -11,7 +11,7 @@ const reports=[];
 try{for(const width of [320,390,1280]){const p=await b.newPage({viewport:{width,height:1100}});
 await p.goto('http://127.0.0.1:'+server.address().port+'/api/docs');
 await p.locator('.opblock').first().waitFor();
-assert.equal(await p.locator('.opblock').count(),55);
+assert.equal(await p.locator('.opblock').count(),56);
 const live=await (await p.request.get('http://127.0.0.1:'+server.address().port+'/api/docs-json')).json();
 assert.deepEqual(live,JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../docs/api/native-openapi.json'),'utf8')));
 for(const name of ['AppointmentResponseDto']){const model=p.locator('.model-container').filter({has:p.getByText(name,{exact:true})}).first();

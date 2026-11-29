@@ -685,6 +685,10 @@
             "nullable": true,
             "type": "string"
           },
+          "dateOfBirth": {
+            "description": "ISO8601 validated date/date-time; see route notes for stricter range rules",
+            "type": "string"
+          },
           "emergencyContactName": {
             "nullable": true,
             "type": "string"
@@ -695,6 +699,13 @@
           },
           "fullName": {
             "minLength": 3,
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "male",
+              "female"
+            ],
             "type": "string"
           },
           "nationalId": {
@@ -3091,6 +3102,73 @@
         "x-roles": [
           "billing_clerk",
           "admin"
+        ]
+      }
+    },
+    "/patients/search": {
+      "get": {
+        "operationId": "PatientsController_searchPage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 9216,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response. Result shape is service-defined; no unverified response schema is asserted."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing/expired token, inactive current user, or invalid/expired workspace"
+          },
+          "403": {
+            "description": "Current persisted role is not permitted"
+          },
+          "409": {
+            "description": "Unsupported continuation boundary; refine search"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PatientsController.searchPage",
+        "tags": [
+          "patients"
+        ],
+        "x-controller": "modules/patients/patients.controller.ts",
+        "x-guards": [
+          "JwtAuthGuard",
+          "RolesGuard"
+        ],
+        "x-roles": [
+          "receptionist",
+          "doctor",
+          "nurse",
+          "admin",
+          "manager"
         ]
       }
     },
