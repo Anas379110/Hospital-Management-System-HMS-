@@ -1,6 +1,6 @@
 # Hospital Management System (HMS)
 **Hospital Management System (HMS)** · Classification: System / Application
-> Project overview and scope; this repository contains documentation only, not implementation source code.
+> Project overview and scope. This repository includes the implementation source code (backend and frontend). The default branch holds an earlier snapshot; the current implementation, tests and release records are on the branch `qualify/supabase-free-20261127`.
 
 ## Project Overview
 A comprehensive platform to manage a hospital with capacity for more than 10,000 patients, covering 11 units and 8 user roles, Arabic/English.
