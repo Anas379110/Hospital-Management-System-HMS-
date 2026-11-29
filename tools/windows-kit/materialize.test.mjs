@@ -1,0 +1,22 @@
+import {test}from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+import {zipMembers,materializePackages,archiveComponents,zipPreflight}from './materialize.mjs';
+const bytes=name=>fs.readFileSync(new URL('./fixtures/zip/'+name+'.zip',import.meta.url));
+const fail=(fn,code)=>assert.throws(fn,e=>e.code===code);
+test('deflated ZIP files and empty dirs retained',()=>{const rows=zipMembers(bytes('normal'));assert.equal(rows[0].data.toString(),'fixture');assert.equal(rows[1].kind,'directory');});
+test('stored ZIP bytes',()=>assert.equal(zipMembers(bytes('stored'))[0].data.toString(),'abc'));
+for(const[name,code]of [['traversal','name'],['collision','collision'],['parent','file-parent'],['duplicate','duplicate'],['symlink','zip-link-type']])test('ZIP negative '+name,()=>fail(()=>zipMembers(bytes(name)),code));
+test('ZIP truncation',()=>fail(()=>zipMembers(bytes('stored').subarray(0,-1)),'zip-end'));
+test('ZIP altered content',()=>{const b=bytes('stored');b[31]^=1;fail(()=>zipMembers(b),'zip-content');});
+test('ZIP encrypted flags',()=>{const b=bytes('stored');b.writeUInt16LE(1,6);const cd=b.indexOf(Buffer.from([0x50,0x4b,1,2]));b.writeUInt16LE(1,cd+8);fail(()=>zipMembers(b),'zip-flags');});
+test('ZIP local and central name mismatch',()=>{const b=bytes('stored');b[30]=98;fail(()=>zipMembers(b),'zip-local-name');});
+test('ZIP Unix special type',()=>{const b=bytes('stored');const cd=b.indexOf(Buffer.from([0x50,0x4b,1,2]));b.writeUInt16LE(0x0314,cd+4);b.writeUInt32LE(0x10000000,cd+38);fail(()=>zipMembers(b),'zip-link-type');});
+test('ZIP method unsupported',()=>{const b=bytes('stored');const cd=b.indexOf(Buffer.from([0x50,0x4b,1,2]));b.writeUInt16LE(99,cd+10);fail(()=>zipMembers(b),'zip-method');});
+test('ZIP64 refused',()=>{const b=bytes('stored');b.writeUInt16LE(65535,b.length-12);fail(()=>zipMembers(b),'zip64-or-count');});
+test('archive must verify pin before ZIP decoder',()=>fail(()=>archiveComponents('node',bytes('normal')),'archive-bytes'));
+test('materializer refuses malformed lock before tarball access',()=>fail(()=>materializePackages({},new Map()),'lock'));
+test('ZIP data descriptor bounded and matched',()=>assert.equal(zipMembers(bytes('descriptor'))[0].data.toString(),'descriptor fixture'));
+test('ZIP forged descriptor refused',()=>{const b=bytes('descriptor'),d=b.indexOf(Buffer.from([0x50,0x4b,7,8]));b[d+4]^=1;fail(()=>zipMembers(b),'zip-descriptor');});
+test('ZIP leading hidden data refused',()=>{const b=bytes('stored'),cd=b.indexOf(Buffer.from([0x50,0x4b,1,2])),e=b.length-22;const c=Buffer.concat([Buffer.from('hidden'),b]);c.writeUInt32LE(6,cd+6+42);c.writeUInt32LE(cd+6,e+6+16);fail(()=>zipMembers(c),'zip-gap-or-overlap');});
+
+test('preflight returns metadata with no decompression or data buffers',()=>{const b=bytes('normal'),rows=zipPreflight(b);assert.equal(rows.length,2);assert.ok(rows.every(r=>!Object.hasOwn(r,'data')&&!Object.hasOwn(r,'sha256')));const bad=bytes('normal'),row=rows.find(r=>r.kind==='file');bad.fill(255,row.dataAt,row.dataEnd);assert.equal(zipPreflight(bad).length,2);assert.throws(()=>zipMembers(bad),e=>e.code==='zip-inflate'||e.code==='zip-content');});
+for(const[name,code]of [['traversal','name'],['collision','collision'],['parent','file-parent'],['duplicate','duplicate'],['symlink','zip-link-type']])test('whole-preflight unselected structural negative '+name,()=>fail(()=>zipPreflight(bytes(name)),code));

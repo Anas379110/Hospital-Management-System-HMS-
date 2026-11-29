@@ -4,7 +4,7 @@ vi.mock('../i18n/i18n', () => ({ default: { t: (key: string) => key } }));
 import { apiClient } from './client';
 import { acknowledgeMedicationCreate as acknowledge, sendMedicationCreate } from './medicationCreateWrite';
 import { clearSessionQueries, sessionEpoch } from './sessionIsolation';
-import { medicationCreateHeld } from '../components/medicationCreate';
+import { medicationCreateHeld } from '../components/medicationCreateState';
 import { QueryClient } from '@tanstack/react-query';
 const acknowledgeMedicationCreate = (request: Parameters<typeof acknowledge>[0], client = new QueryClient()) => acknowledge(request, client);
 const input = { name: 'Fictional medicine', unit: 'box', currentStock: 0 };

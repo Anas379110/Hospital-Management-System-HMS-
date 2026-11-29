@@ -1,6 +1,6 @@
 import { lowStockQueryKey, readLowStock } from './lowStockQuery';
 import { sendMedicationCreate } from '../api/medicationCreateWrite';
-import { type CreateMedicationInput } from '../components/medicationCreate';
+import { type CreateMedicationInput } from '../components/medicationCreateState';
 import { responseIsCurrent } from '../api/sessionIsolation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';

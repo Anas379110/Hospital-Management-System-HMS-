@@ -16,6 +16,7 @@ import {
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { privateTarget } from "./platform-path.mjs";
 import { createServer } from "node:net";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), ".."),
   backend = join(root, "backend");
@@ -45,10 +46,8 @@ assert.ok(options.dir, "--dir required");
 const home = resolve(options.dir);
 assert.notEqual(home, root);
 assert.notEqual(home, "/");
-assert.ok(
-  !home.startsWith(root + "/"),
-  "Private data must be outside the repository",
-);
+try { privateTarget(root, home); }
+catch { throw Error("Private data must be outside the repository"); }
 const privateWrite = (p, value) => {
   writeFileSync(p, value, { mode: 0o600, flag: "wx" });
   chmodSync(p, 0o600);
@@ -412,10 +411,8 @@ try {
     if (command === "backup") {
       assert.ok(options.out, "--out required");
       const out = resolve(options.out);
-      assert.ok(
-        out !== root && !out.startsWith(root + "/"),
-        "Private backup must be outside the repository",
-      );
+      try { privateTarget(root, out, process.platform, { forbidRoot: false }); }
+      catch { throw Error("Private backup must be outside the repository"); }
       assert.ok(!existsSync(out), "Backup destination must not exist");
       mkdirSync(out, { mode: 0o700 });
       const before = await snapshot();

@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict'),{parse,inspect}=require('./netstat-inspect.cjs');
+const header='Active Connections\r\n  Proto Local Address Foreign Address State PID\r\n';
+const pg=header+'  TCP 127.0.0.1:55773 0.0.0.0:0 LISTENING 123\r\n';
+const main='  TCP 127.0.0.1:55775 0.0.0.0:0 LISTENING 456\r\n';
+assert.deepEqual(inspect(parse(pg),'pre',0),{portFree:true});
+assert.equal(inspect(parse(pg+main),'pre',0).portFree,false);
+assert.deepEqual(inspect(parse(pg+main),'running',456),{pidOwnsPort:true,loopbackOnly:true});
+assert.equal(inspect(parse(pg+main.replace('127.0.0.1:55775','0.0.0.0:55775')),'running',456).loopbackOnly,false);
+assert.equal(inspect(parse(pg+main+'TCP [::]:55776 [::]:0 LISTENING 456\n'),'running',456).loopbackOnly,false);
+assert.equal(inspect(parse(pg+main),'running',999).pidOwnsPort,false);
+assert.deepEqual(inspect(parse(pg),'post',456),{portClosed:true});
+for(const bad of ['', 'garbage',main,pg+'TCP malformed row',pg+main.replace(' 456',' nope'),pg+main.replace(':55775',':99999')])assert.throws(()=>parse(bad));
+console.log('Native inspector parser fixtures passed: free/busy, PID, wildcard, IPv6 additional listener, positive-control, malformed/state/PID/port rejection.');
+
+assert.deepEqual(inspect(parse(pg+main+'UDP [::]:53 *:* 77\n'),'running',456),{pidOwnsPort:true,loopbackOnly:true});
+assert.equal(inspect(parse(pg+main.replace('127.0.0.1:55775','[::]:55775')),'running',456).loopbackOnly,false);
+assert.equal(inspect(parse(pg+main.replace('LISTENING','UNKNOWN')),'pre',0).portFree,true);
+for(const bad of [pg.replace(header,''),header,pg+main.replace(' 456',''),pg+main.replace('TCP','BROKEN')])assert.throws(()=>parse(bad));
+console.log('Additional fixtures passed: UDP ignore, IPv6 wildcard, unknown non-listening state, missing header/TCP/PID, broken row.');
