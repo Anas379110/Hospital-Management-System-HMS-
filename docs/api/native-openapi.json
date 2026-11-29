@@ -1083,6 +1083,108 @@
         ],
         "type": "object"
       },
+      "PatientSearchItemResponseDto": {
+        "properties": {
+          "address": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "emergencyContactName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "emergencyContactPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "male",
+              "female"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "mrn": {
+            "type": "string"
+          },
+          "nationalId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "workspaceId": {
+            "description": "Current fictional workspace identifier, already present in this response.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mrn",
+          "fullName",
+          "workspaceId",
+          "dateOfBirth",
+          "gender",
+          "nationalId",
+          "phone",
+          "address",
+          "emergencyContactName",
+          "emergencyContactPhone",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+          "id"
+        ],
+        "type": "object"
+      },
+      "PatientSearchPageResponseDto": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PatientSearchItemResponseDto"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Opaque nonsecret continuation. Null at the current end; no snapshot guarantee.",
+            "maxLength": 9216,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
       "PendingPrescriptionResponseDto": {
         "properties": {
           "createdAt": {
@@ -1633,6 +1735,10 @@
             "nullable": true,
             "type": "string"
           },
+          "dateOfBirth": {
+            "description": "Admin-only correction. ISO8601 validated date/date-time; null is rejected.",
+            "type": "string"
+          },
           "emergencyContactName": {
             "nullable": true,
             "type": "string"
@@ -1643,6 +1749,14 @@
           },
           "fullName": {
             "minLength": 3,
+            "type": "string"
+          },
+          "gender": {
+            "description": "Admin-only correction; null is rejected.",
+            "enum": [
+              "male",
+              "female"
+            ],
             "type": "string"
           },
           "nationalId": {
@@ -4472,6 +4586,113 @@
         "x-roles": [
           "billing_clerk",
           "admin"
+        ]
+      }
+    },
+    "/api/v1/patients/search": {
+      "get": {
+        "description": "Live id-ordered search, fixed20 rows; no total or snapshot guarantee. Legacy array search is unchanged.",
+        "operationId": "PatientsController_searchPage",
+        "parameters": [
+          {
+            "description": "Opaque nonsecret continuation; bound to current query and context for correctness, not authorization.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 9216,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientSearchPageResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            },
+            "description": "Invalid query or cursor, without value echo."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unsupported continuation boundary. Refine search; not automatically retried."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PatientsController.searchPage",
+        "tags": [
+          "patients"
+        ],
+        "x-auth": "roles",
+        "x-roles": [
+          "receptionist",
+          "doctor",
+          "nurse",
+          "admin",
+          "manager"
         ]
       }
     },

@@ -1,5 +1,6 @@
+import { encodePatientCursor, patientSearchWhere, PATIENT_SEARCH_PAGE_SIZE } from './patient-search';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Role } from '@prisma/client';
 import { PATIENT_WRITE_ROLES, requireActor, writeEntityAudit } from '../../common/transaction-audit';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePatientDto } from './dto/create-patient.dto';
@@ -89,15 +90,19 @@ export class PatientsService {
 
   async search(query: string) {
     return this.prisma.patient.findMany({
-      where: {
-        OR: [
-          { fullName: { contains: query, mode: 'insensitive' } },
-          { mrn: { contains: query, mode: 'insensitive' } },
-          { phone: { contains: query } },
-        ],
-      },
+      where: patientSearchWhere(query),
       take: 20,
     });
+  }
+
+  async searchPage(search: string, after?: string, workspace?: string) {
+    const rows = await this.prisma.patient.findMany({
+      where: { AND: [patientSearchWhere(search), ...(after === undefined ? [] : [{ id: { gt: after } }])] },
+      orderBy: { id: 'asc' }, take: PATIENT_SEARCH_PAGE_SIZE + 1,
+    });
+    const hasMore = rows.length > PATIENT_SEARCH_PAGE_SIZE;
+    const items = rows.slice(0, PATIENT_SEARCH_PAGE_SIZE);
+    return { items, hasMore, nextCursor: hasMore ? encodePatientCursor(items[PATIENT_SEARCH_PAGE_SIZE - 1].id, search, workspace) : null };
   }
 
   async billingLookup(query: string) {
@@ -118,11 +123,11 @@ export class PatientsService {
 
   async update(id: string, dto: UpdatePatientDto, actor: string) {
     return this.prisma.$transaction(async tx => {
-      await requireActor(tx, actor, PATIENT_WRITE_ROLES);
+      await requireActor(tx, actor, dto.dateOfBirth !== undefined || dto.gender !== undefined ? [Role.admin] : PATIENT_WRITE_ROLES);
       await tx.$queryRaw(Prisma.sql`SELECT id FROM patients WHERE id = ${id} FOR UPDATE`);
       const before = await tx.patient.findUnique({ where: { id } });
       if (!before) throw new NotFoundException({ error: { code: 'PATIENT_NOT_FOUND', message: 'المريض غير موجود', details: [] } });
-      const after = await tx.patient.update({ where: { id }, data: dto });
+      const after = await tx.patient.update({ where: { id }, data: { ...dto, ...(dto.dateOfBirth === undefined ? {} : { dateOfBirth: new Date(dto.dateOfBirth) }) } });
       await writeEntityAudit(tx, actor, 'PATIENT_UPDATED', 'Patient', before, after);
       return after;
     });

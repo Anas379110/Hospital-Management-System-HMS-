@@ -1,9 +1,21 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MinLength, ValidateIf } from 'class-validator';
+import { IsOptional, IsString, MinLength, ValidateIf, IsDateString, IsEnum } from 'class-validator';
 
-// Only these six fields may be patched. Omitted values are unchanged; null may
+// These fields may be patched. Omitted values are unchanged; null may
 // clear nullable fields, but must never reach non-nullable fullName/phone columns.
+import { Gender } from '@prisma/client';
+
 export class UpdatePatientDto {
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsDateString({ strict: true })
+  @ApiPropertyOptional({ type: 'string', description: 'Admin-only correction. ISO8601 validated date/date-time; null is rejected.' })
+  dateOfBirth?: string;
+
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsEnum(Gender)
+  @ApiPropertyOptional({ enum: Gender, description: 'Admin-only correction; null is rejected.' })
+  gender?: Gender;
+
   @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsString()
   @MinLength(3)

@@ -24,3 +24,18 @@ it('validates only changed names, allowing unrelated legacy edits', () => {
   expect(patientPatchValid({ fullName: 'X' })).toBe(false);
   expect(patientPatchValid({ fullName: 'Valid' })).toBe(true);
 });
+
+
+describe('approved admin-only correction projection', () => {
+  it('projects actual corrections only when allowed, no other identifier fields', () => {
+    const draft={...patientDraft(patient), dateOfBirth:'2000-02-29',gender:'female',id:'foreign'};
+    expect(patientPatch(patient,draft,true)).toEqual({dateOfBirth:'2000-02-29',gender:'female'});
+    expect(patientPatch(patient,draft,false)).toEqual({});
+  });
+  it('does not erase a legacy date time when the date was not changed', () => {
+    const timestamp={...patient,dateOfBirth:'1990-01-01T12:00:00.000Z'};
+    expect(patientPatch(timestamp,patientDraft(timestamp),true)).toEqual({});
+  });
+  it.each(['','2001-02-29','2000-02-30','not-a-date'])('rejects invalid changed date %s', dateOfBirth=>expect(patientPatchValid({dateOfBirth})).toBe(false));
+  it('validates leap day and enum',()=>{expect(patientPatchValid({dateOfBirth:'2000-02-29',gender:'female'})).toBe(true);expect(patientPatchValid({gender:'other'})).toBe(false)});
+});

@@ -138,4 +138,27 @@ describe('PatientsService', () => {
 
     expect(result).toEqual(patient);
   });
+  it.each([{dateOfBirth:'2000-02-29'}, {gender:'female' as const}, {gender:'male' as const, phone:'Changed'}])('rejects receptionist correction presence, no partial mutation', async dto => {
+    await expect(service.update('p1', dto, 'user-1')).rejects.toMatchObject({status:403});
+    expect(prisma.patient.update).not.toHaveBeenCalled();
+    expect(prisma.auditLog.create).not.toHaveBeenCalled();
+  });
+  it('admin correction converts date, atomically records redacted changed fields', async () => {
+    prisma.user.findUnique.mockResolvedValue({id:'admin',role:'admin',isActive:true});
+    prisma.$queryRaw.mockResolvedValue([]);
+    const before={id:'p1',...baseDto,dateOfBirth:new Date('1990-01-01')};
+    prisma.patient.findUnique.mockResolvedValue(before);
+    prisma.patient.update.mockImplementation(({data})=>Promise.resolve({...before,...data}));
+    await service.update('p1',{dateOfBirth:'2000-02-29',gender:'female'},'admin');
+    expect(prisma.patient.update).toHaveBeenCalledWith({where:{id:'p1'},data:{dateOfBirth:new Date('2000-02-29'),gender:'female'}});
+    const audit=prisma.auditLog.create.mock.calls[0][0].data;
+    expect(audit.newValue.changedFields).toEqual(expect.arrayContaining(['dateOfBirth','gender']));
+    expect(audit.newValue.dateOfBirth).toBe('[REDACTED]');expect(audit.oldValue.gender).toBe('[REDACTED]');
+  });
+  it('inactive admin cannot correct demographics', async () => {
+    prisma.user.findUnique.mockResolvedValue({id:'admin',role:'admin',isActive:false});
+    await expect(service.update('p1',{gender:'female'},'admin')).rejects.toMatchObject({status:403});
+    expect(prisma.patient.update).not.toHaveBeenCalled();
+  });
+
 });
