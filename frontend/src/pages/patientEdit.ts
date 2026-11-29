@@ -25,7 +25,6 @@ export function patientPatch(patient: Patient, draft: PatientDraft, allowCorrect
 
 export function patientPatchValid(patch: PatientPatch): boolean {
   const date = patch.dateOfBirth;
-  const dateValid = date === undefined || (/^\d{4}-\d{2}-\d{2}$$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date);
+  const dateValid = date === undefined || (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date);
   return dateValid && (patch.gender === undefined || ['male', 'female'].includes(patch.gender)) && (patch.fullName === undefined || (typeof patch.fullName === 'string' && patch.fullName.length >= 3));
 }
-

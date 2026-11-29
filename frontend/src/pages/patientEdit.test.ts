@@ -39,4 +39,3 @@ describe('approved admin-only correction projection', () => {
   it.each(['','2001-02-29','2000-02-30','not-a-date'])('rejects invalid changed date %s', dateOfBirth=>expect(patientPatchValid({dateOfBirth})).toBe(false));
   it('validates leap day and enum',()=>{expect(patientPatchValid({dateOfBirth:'2000-02-29',gender:'female'})).toBe(true);expect(patientPatchValid({gender:'other'})).toBe(false)});
 });
-

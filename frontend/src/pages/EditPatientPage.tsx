@@ -80,4 +80,3 @@ export default function EditPatientPage() {
     {(!query.data) && <Button component={Link} to="/patients" sx={{ mt: 2 }}>{t('patientEdit.cancel')}</Button>}
   </Paper>;
 }
-

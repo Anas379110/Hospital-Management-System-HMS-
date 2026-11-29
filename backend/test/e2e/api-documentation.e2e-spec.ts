@@ -34,4 +34,3 @@ describe('Native API docs HTTP, mocked DB only', () => {
     expect(res.text).toContain('insuranceCoveragePercent');
   });
 });
-

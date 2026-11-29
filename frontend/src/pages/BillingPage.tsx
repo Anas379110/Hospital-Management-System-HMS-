@@ -241,7 +241,7 @@ export default function BillingPage() {
         <Card>
           <CardContent>
             <Typography variant="subtitle1" fontWeight={600} mb={1}>
-              {t('billing.invoice')} #{invoice.id.slice(0, 8)} {t(`billing.states.$${invoice.status}`)}
+              {t('billing.invoice')} #{invoice.id.slice(0, 8)} {t(`billing.states.${invoice.status}`)}
             </Typography>
             {openInvoiceWithNoCurrentDue(invoice) && <Alert severity="info" icon={false} data-testid="billing-no-current-due" sx={{ mb: 2 }}>{t('billing.noCurrentDue')}</Alert>}
             <Divider sx={{ my: 1 }} />
@@ -262,7 +262,7 @@ export default function BillingPage() {
 
             <Box component="section" aria-label={t('billing.paymentHistory')} mt={2}>
               <Typography variant="subtitle2">{t('billing.paymentHistory')}</Typography>
-              {invoice.payments.length === 0 ? <Typography>{t('billing.noPayments')}</Typography> : invoice.payments.map(payment => <Typography key={payment.id}>{number(payment.amount)} {t('billing.currency')} {t(`billing.$${payment.method === 'insurance' ? 'insuranceMethod' : payment.method}`)}</Typography>)}
+              {invoice.payments.length === 0 ? <Typography>{t('billing.noPayments')}</Typography> : invoice.payments.map(payment => <Typography key={payment.id}>{number(payment.amount)} {t('billing.currency')} {t(`billing.${payment.method === 'insurance' ? 'insuranceMethod' : payment.method}`)}</Typography>)}
             </Box>
             {writable && invoice.status !== 'paid' && invoice.status !== 'cancelled' && <Box component="section" aria-label={t('billing.addExistingItem')} mt={3}>
               <Typography variant="subtitle2" mb={1}>{t('billing.addExistingItem')}</Typography>
@@ -317,4 +317,3 @@ export default function BillingPage() {
     </Box>
   );
 }
-

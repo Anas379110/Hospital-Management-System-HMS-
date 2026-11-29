@@ -195,7 +195,7 @@
           },
           "items": {
             "items": {
-              "$$ref": "#/components/schemas/InvoiceItemInputDto"
+              "$ref": "#/components/schemas/InvoiceItemInputDto"
             },
             "maxItems": 50,
             "minItems": 1,
@@ -469,7 +469,7 @@
           "date": {
             "description": "Strict YYYY-MM-DD UTC calendar date",
             "nullable": true,
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$$",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
           "doctor_id": {
@@ -543,12 +543,12 @@
         "properties": {
           "end": {
             "description": "ISO8601 validated date/date-time; see route notes for stricter range rules",
-            "pattern": "(Z|[+-]\\d{2}:\\d{2})$$",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$",
             "type": "string"
           },
           "start": {
             "description": "ISO8601 validated date/date-time; see route notes for stricter range rules",
-            "pattern": "(Z|[+-]\\d{2}:\\d{2})$$",
+            "pattern": "(Z|[+-]\\d{2}:\\d{2})$",
             "type": "string"
           }
         },
@@ -752,7 +752,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateAdmissionDto"
+                "$ref": "#/components/schemas/CreateAdmissionDto"
               }
             }
           },
@@ -812,7 +812,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/DischargeAdmissionDto"
+                "$ref": "#/components/schemas/DischargeAdmissionDto"
               }
             }
           },
@@ -887,7 +887,7 @@
             "schema": {
               "description": "Strict YYYY-MM-DD UTC calendar date",
               "nullable": true,
-              "pattern": "^\\d{4}-\\d{2}-\\d{2}$$",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
               "type": "string"
             }
           },
@@ -955,7 +955,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateAppointmentDto"
+                "$ref": "#/components/schemas/CreateAppointmentDto"
               }
             }
           },
@@ -1056,7 +1056,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/UpdateAppointmentDto"
+                "$ref": "#/components/schemas/UpdateAppointmentDto"
               }
             }
           },
@@ -1116,7 +1116,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/RecordAttendanceDto"
+                "$ref": "#/components/schemas/RecordAttendanceDto"
               }
             }
           },
@@ -1185,7 +1185,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CancelAppointmentDto"
+                "$ref": "#/components/schemas/CancelAppointmentDto"
               }
             }
           },
@@ -1235,7 +1235,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/LoginDto"
+                "$ref": "#/components/schemas/LoginDto"
               }
             }
           },
@@ -1374,7 +1374,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/SwitchRoleDto"
+                "$ref": "#/components/schemas/SwitchRoleDto"
               }
             }
           },
@@ -1482,7 +1482,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/DepartmentNamesDto"
+                "$ref": "#/components/schemas/DepartmentNamesDto"
               }
             }
           },
@@ -1543,7 +1543,7 @@
             "required": true,
             "schema": {
               "description": "ISO8601 validated date/date-time; see route notes for stricter range rules",
-              "pattern": "(Z|[+-]\\d{2}:\\d{2})$$",
+              "pattern": "(Z|[+-]\\d{2}:\\d{2})$",
               "type": "string"
             }
           },
@@ -1553,7 +1553,7 @@
             "required": true,
             "schema": {
               "description": "ISO8601 validated date/date-time; see route notes for stricter range rules",
-              "pattern": "(Z|[+-]\\d{2}:\\d{2})$$",
+              "pattern": "(Z|[+-]\\d{2}:\\d{2})$",
               "type": "string"
             }
           }
@@ -1673,7 +1673,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateWaitlistDto"
+                "$ref": "#/components/schemas/CreateWaitlistDto"
               }
             }
           },
@@ -1865,7 +1865,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/DepartmentNamesDto"
+                "$ref": "#/components/schemas/DepartmentNamesDto"
               }
             }
           },
@@ -1983,7 +1983,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/BedNumberDto"
+                "$ref": "#/components/schemas/BedNumberDto"
               }
             }
           },
@@ -2173,7 +2173,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/BedNumberDto"
+                "$ref": "#/components/schemas/BedNumberDto"
               }
             }
           },
@@ -2249,7 +2249,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/BedMaintenanceDto"
+                "$ref": "#/components/schemas/BedMaintenanceDto"
               }
             }
           },
@@ -2307,7 +2307,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateEncounterDto"
+                "$ref": "#/components/schemas/CreateEncounterDto"
               }
             }
           },
@@ -2366,7 +2366,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/DeleteEncounterDto"
+                "$ref": "#/components/schemas/DeleteEncounterDto"
               }
             }
           },
@@ -2475,7 +2475,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreatePrescriptionDto"
+                "$ref": "#/components/schemas/CreatePrescriptionDto"
               }
             }
           },
@@ -2536,7 +2536,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateInvoiceDto"
+                "$ref": "#/components/schemas/CreateInvoiceDto"
               }
             }
           },
@@ -2647,7 +2647,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/AddInvoiceItemDto"
+                "$ref": "#/components/schemas/AddInvoiceItemDto"
               }
             }
           },
@@ -2707,7 +2707,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/RecordPaymentDto"
+                "$ref": "#/components/schemas/RecordPaymentDto"
               }
             }
           },
@@ -2795,7 +2795,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateMedicationDto"
+                "$ref": "#/components/schemas/CreateMedicationDto"
               }
             }
           },
@@ -2895,7 +2895,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/AdjustStockDto"
+                "$ref": "#/components/schemas/AdjustStockDto"
               }
             }
           },
@@ -3006,7 +3006,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreatePatientDto"
+                "$ref": "#/components/schemas/CreatePatientDto"
               }
             }
           },
@@ -3243,7 +3243,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/UpdatePatientDto"
+                "$ref": "#/components/schemas/UpdatePatientDto"
               }
             }
           },
@@ -3452,7 +3452,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/DispensePrescriptionDto"
+                "$ref": "#/components/schemas/DispensePrescriptionDto"
               }
             }
           },
@@ -3502,7 +3502,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateTestOrderDto"
+                "$ref": "#/components/schemas/CreateTestOrderDto"
               }
             }
           },
@@ -3601,7 +3601,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/RecordResultDto"
+                "$ref": "#/components/schemas/RecordResultDto"
               }
             }
           },
@@ -3700,7 +3700,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/CreateUserDto"
+                "$ref": "#/components/schemas/CreateUserDto"
               }
             }
           },
@@ -3759,7 +3759,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$$ref": "#/components/schemas/SetUserStatusDto"
+                "$ref": "#/components/schemas/SetUserStatusDto"
               }
             }
           },
@@ -3809,4 +3809,3 @@
     }
   ]
 }
-

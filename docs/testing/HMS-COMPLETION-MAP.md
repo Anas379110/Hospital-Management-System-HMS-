@@ -19,4 +19,3 @@ Real policy decisions remain open, not silently defaulted:
 - Optional alternative-drug wording establishes no substitution automation scope.
 
 Original nonfunctional targets remain unchanged and only qualified to their actual evidence: medium-server/load performance definition, clean disconnected/offline install plus independent daily backups, real power-loss durability and current legal compliance source review are not proven by the hosted demo. Existing bounded local recovery/benchmark/egress/crash evidence must be described with its limits. These are not newly imposed real-hospital commissioning gates for trial/demo launch, and not waived production guarantees.
-

@@ -75,4 +75,3 @@ export default function DepartmentSetup({ department, beds, onDeleted }: { depar
     </Dialog>
   </Box>;
 }
-
