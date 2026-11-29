@@ -22,6 +22,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { useCreateInvoice, useInvoice, useRecordPayment, useAddInvoiceItem } from '../hooks/useBilling';
 import { getApiErrorCode, getApiErrorMessage, isUnknownWriteOutcome } from '../api/client';
 
+import { openInvoiceWithNoCurrentDue } from './invoiceDue';
 import { decimalInteger } from './billingNumbers';
 
 interface ItemRow {
@@ -242,6 +243,7 @@ export default function BillingPage() {
             <Typography variant="subtitle1" fontWeight={600} mb={1}>
               {t('billing.invoice')} #{invoice.id.slice(0, 8)} {t(`billing.states.${invoice.status}`)}
             </Typography>
+            {openInvoiceWithNoCurrentDue(invoice) && <Alert severity="info" icon={false} data-testid="billing-no-current-due" sx={{ mb: 2 }}>{t('billing.noCurrentDue')}</Alert>}
             <Divider sx={{ my: 1 }} />
             <Box component="section" aria-label={t('billing.invoiceItems')} mb={2}>
               <Typography variant="subtitle2">{t('billing.invoiceItems')}</Typography>
