@@ -2,7 +2,7 @@
 
 # Current security review status
 
-Fictional-data demonstration only. Current code and reproducible tests supersede earlier historical mitigation claims. No hospital/legal certification or permanent no-loss guarantee.
+Real project tested with fictional data; the public deployment is a demonstration with fictional data only. Current code and reproducible tests supersede earlier historical mitigation claims. No hospital/legal certification or permanent no-loss guarantee.
 
 ## Implemented and locally exercised
 
