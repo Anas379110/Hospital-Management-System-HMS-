@@ -29,7 +29,7 @@ The stated UC1 alternative requires durable workflow, not a client-only list. Op
 
 ## 5. Duplicate patient and billing edges
 
-National-ID duplicate warning can extend current exact name+DOB warning without hard-blocking registration. Need normalization policy and whether concurrent duplicate warnings should be serialized. DOB/gender correction needs explicit permission/audit scope, not a silent removal of the existing guardrail. Zero-responsibility invoices need a deliberate settled/paid/unpaid interpretation; no money is processed, but staff-facing totals/status must agree. Tests should cover0%,100%,zero-priced items and repeated payments.
+National-ID duplicate warning can extend current exact name+DOB warning without hard-blocking registration. Need normalization policy and whether concurrent duplicate warnings should be serialized. DOB/gender correction decided 2026-11-29: Admin only with redacted audit (see PRODUCT-POLICY-PLAN.md). Earlier text: needed explicit permission/audit scope, not a silent removal of the existing guardrail. Zero-responsibility invoices need a deliberate settled/paid/unpaid interpretation; no money is processed, but staff-facing totals/status must agree. Tests should cover0%,100%,zero-priced items and repeated payments.
 
 ## 6. Resilience toward the original target
 
