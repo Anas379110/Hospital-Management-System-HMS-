@@ -1,6 +1,8 @@
 # HMS API contract
 
-Reconciled27 November2026 against implementation2ad6bb2. All records must be fictional. This demo is not a clinical product or a legal/compliance certification.
+Reconciled27 November2026 against implementation2ad6bb2. All records in tests and the public deployment must be fictional. This project is real but makes no clinical-use claim and is not a legal/compliance certification.
+
+Scope labels. Sections written before 29 November 2026 describe the last published contract (legacy GET /patients with search, no empty-query rule change, PATCH /patients/{id} excluding DOB and gender, billing without a zero-responsibility state). The local, unpublished candidate chain in docs/testing/LOCAL-VS-PUBLISHED.md supersedes them: GET /patients/search with cursor paging (at most 20 rows per page), Admin-only DOB/gender correction with redacted audit, and zero-responsibility invoices that stay open with a no-amount-due message. Where an older section and a local section differ, the older one is historical and published-only. Hosted commit: the release records name 2ad6bb2 and b0905cc; the hosted commit is not verified from the live endpoint.
 
 ## Base and generated reference
 
@@ -49,7 +51,7 @@ There is no universal `page/limit` contract. Do not add pagination parameters to
 - Patients search: `search` name/MRN/phone substring, at most20rows, no offset parameter. Empty search returns up to20. Duplicate check is exact name+DOB;409possible duplicate includes an ID/MRN. `force=true` explicitly overrides the warning. National-ID duplicate matching remains an original requirement gap. Patient PATCH excludes DOB/gender. MRNs allocate the next conforming suffix transactionally with an advisory lock, not row count.
 - Billing lookup: trimmed search2..80characters, at most20minimal identity results. Shorter query returns[]rather than revealing a roster.
 - Users search: required trimmed2..100characters, at most50minimal records; no password hashes. Password creation8..72UTF8bytes, with ordinary length and user/role validation as generated.
-- Appointment list: optional doctor_idUUID, legacy date strictYYYY-MM-DDUTCday, paired timezone-qualified start/endinstants, start-inclusive/end-exclusive, maximum31days. Explicit range wins overdate; without either, currentUTCday. Optional page1..10000returns at most100ordered by scheduledAtthenID. Withoutpage, compatibility maximum500, with400APPOINTMENT_RANGE_TOO_LARGEabove that. Offset pages are not stable snapshots. Options returns active doctorID/nameand departmentID/namesonly. Update/cancel rejects non-scheduled or encounter-linked appointments. Only time and department are updateable. No no-show/completed transition route currently exists.
+- Appointment list: optional doctor_idUUID, legacy date strictYYYY-MM-DDUTCday, paired timezone-qualified start/endinstants, start-inclusive/end-exclusive, maximum31days. Explicit range wins overdate; without either, currentUTCday. Optional page1..10000returns at most100ordered by scheduledAtthenID. Withoutpage, compatibility maximum500, with400APPOINTMENT_RANGE_TOO_LARGEabove that. Offset pages are not stable snapshots. Options returns active doctorID/nameand departmentID/namesonly. Update/cancel rejects non-scheduled or encounter-linked appointments. Only time and department are updateable. Update and cancel do not record attendance. Completed/no_show transitions use the separate POST /appointments/{id}/attendance route described under Manual appointment attendance (released in 371841a per the traceability record; hosted commit unverified). The earlier statement that no such route exists is historical.
 - Department overview: required timezone-qualified start/end, valid positive interval at most26hours. Snapshot contains appointment count and bed-state counts, not clinical patient details. Seven Admin setup writes are described below and were released separately in fe787f5; their response contracts are outside the current read-only summary slice. Cross-client bed updates do not use WebSocket/SSE or polling guarantees.
 - Medical records returns non-soft-deleted encounters newest-first with prescriptions. Test results are a separate route used on the patient UI. No universal timeline combining all billing/admission/test activity is claimed.
 - Pharmacy pending/stock and lab pending lists are not universally paginated. Stock delta must be nonzero signed32bitrange. Optional reasonCode is restock/correction/disposal. Free-text stock reason and clinical content are excluded/redacted from audit.
@@ -113,15 +115,17 @@ remain runtime behavior, not fully expressible by these schema constraints.
 `x-auth` explicitly distinguishes public, any-authenticated-user and role-limited
 operations; `x-roles: []` alone must not be read as public access.
 
-`UpdatePatientDto` has exactly six optional properties and excludes dateOfBirth
-and gender. The shared ValidationPipe rejects either excluded field with400
-because forbidNonWhitelisted is enabled, rather than silently stripping it.
+`UpdatePatientDto` has eight optional properties: six ordinary fields plus
+dateOfBirth and gender. Ordinary fields remain Admin and receptionist. Any
+patch containing dateOfBirth or gender is Admin only (403 for every other role,
+checked inside the transaction before any write) and is audited with changed field
+names and redacted values. Explicit null or invalid values for either field
+are rejected with 400. Unknown properties still return 400.
 The earlier PartialType/IsOptional behavior accepted null fullName or phone,
 although both database columns are non-nullable. The follow-up remediation now
 uses explicit update-field validation: omitted fullName/phone remain optional,
 explicit null is rejected with400 before the patient write. The other four
-nullable fields still allow null clearing. The six-field patch scope and
-DOB/gender exclusion are unchanged. Regression tests cover both DTO boundaries
+nullable fields still allow null clearing. The ordinary six-field null rules are unchanged; the DOB/gender policy above supersedes the earlier exclusion. Regression tests cover both DTO boundaries
 and authenticated HTTP rejection before patient.update. No live DB migration
 or workflow-policy change is required.
 
@@ -158,12 +162,12 @@ routes' declared status sets are still not exhaustive service-error catalogues.
 
 ## Admin department/bed setup
 
-Released in fe787f5 and retained in verified hosted b0905cc. Seven Admin-only writes: POST /departments, PATCH/DELETE /departments/{id}, POST /departments/{id}/beds, PATCH/DELETE /departments/{id}/beds/{bedId}, PATCH /departments/{id}/beds/{bedId}/maintenance. Both localized department names are required, trimmed and max120; bed label required trimmed max40, unique per department through serialized setup. UUID parameters and strict DTO whitelist. Maintenance accepts available/maintenance only, never occupied. Current active Admin rechecked inside transaction. Doctor/nurse alone retain admission/discharge.
+Released in fe787f5 and recorded in the release history as verified on hosted b0905cc at that time; the current hosted commit is unverified. Seven Admin-only writes: POST /departments, PATCH/DELETE /departments/{id}, POST /departments/{id}/beds, PATCH/DELETE /departments/{id}/beds/{bedId}, PATCH /departments/{id}/beds/{bedId}/maintenance. Both localized department names are required, trimmed and max120; bed label required trimmed max40, unique per department through serialized setup. UUID parameters and strict DTO whitelist. Maintenance accepts available/maintenance only, never occupied. Current active Admin rechecked inside transaction. Doctor/nurse alone retain admission/discharge.
 
 Department row lock serializes setup/count operations, followed by bed row lock. Admission uses status CAS; references/row locks protect concurrent deletion. Occupied maintenance rejected409; relabeling an occupied bed is permitted without changing its identity or history. Any admission history prevents bed deletion; any beds, appointment history or waitlist history prevents department deletion. Successful unused deletion retains explicit redacted audit. All setup writes and audit atomic; audit failure503 rolls back. Count updated from actual beds on add/delete, not entered as a free number. No schema/grant/provider change was part of this setup slice.
 
 ## Persistent department waitlist
-Released in48f3438 and retained in verified hostedb0905cc.
+Released in48f3438 and recorded in the release history as verified on hosted b0905cc at that time; the current hosted commit is unverified.
 GET /departments/:departmentId/waitlist?page=0 returns100pending items perpage, page andtotal.
 POST samepath with patientId recordsmanualrequest. POST /:id/cancel closespendingrequest.
 Allthree doctor/nurse only, currentactiveactor rechecked, no newAdmin/Managerclinicalidentity.
@@ -194,3 +198,10 @@ Seven existing Admin write successes now explicit: departmentcreate/rename full6
 
 ### Appointment scalar write contracts, November28 candidate
 Four existing create/update/cancel/manual-attendance success responses share the existing10scalar Appointment row: workspaceId/id/patientId/doctorId/departmentId/scheduledAt/status/cancelReason/createdAt/updatedAt. Required cancelReason remains nullable. Enum vocabulary scheduled/completed/no_show/cancelled does not add transitions. Create returns scheduled/null reason; update preserves current reason; cancel omission/null persists null, supplied string echoes; attendance preserves reason. Current role gates, transactional audit, final-state and encounter-linked restrictions are unchanged. GET appointment list nested patient/doctor/department/encounter projections and options stay service-defined and outside this slice. Native56schemas55operations39successcontracts, independent32requestschemas unchanged. Existing earlier local-candidate/undeployed wording is historical, not a statement that prior released slices are unshipped; current release evidence remains authoritative. No service/query/serializer/schema/DB/config/dependency/policy change.
+
+## Local candidate, patient search pages (not deployed)
+GET /patients/search accepts search (trimmed1..80 UTF-16 code units) and optional opaque cursor. Current patient-read roles unchanged. Returns {items,hasMore,nextCursor}, at most20 scalar patient rows, id ascending. Existing GET /patients and billing-lookup remain arrays. Unknown/repeated/malformed query inputs return400. Cursor is nonsecret and forgeable; its query/context binding detects mixups, never grants access. Normal current actor/workspace/RLS are authoritative.
+
+No total, alphabetical ordering or snapshot is promised. Inserts before an already passed id appear on refresh; updates/deletes can change live membership. URLs can be logged by HTTP infrastructure. Text boundary id above1024 UTF8bytes returns409 PATIENT_SEARCH_UNSUPPORTED_CURSOR_BOUNDARY, no partial success; refine search. The UI retains only a clearly labeled successful prior page, disables Next and never automatically retries that code. Initial failure shows no failed-request rows. No schema/key/dependency changes. Local fictional qualification only; no hosted acceptance.
+
+Cost note: search runs without a dedicated search index and scans along the primary key. This is a measured-cost question for a real project, not accepted because the deployment is a demonstration. Index options need a separate schema decision.
