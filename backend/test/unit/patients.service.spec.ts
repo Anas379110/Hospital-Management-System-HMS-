@@ -6,9 +6,9 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 describe('PatientsService', () => {
   let service: PatientsService;
   let prisma: {
-    $$transaction: jest.Mock;
-    $$executeRaw: jest.Mock;
-    $$queryRaw: jest.Mock;
+    $transaction: jest.Mock;
+    $executeRaw: jest.Mock;
+    $queryRaw: jest.Mock;
     user: { findUnique: jest.Mock };
     auditLog: { create: jest.Mock };
     patient: {
@@ -23,9 +23,9 @@ describe('PatientsService', () => {
 
   beforeEach(async () => {
     prisma = {
-      $$transaction: jest.fn(callback => callback(prisma)),
-      $$executeRaw: jest.fn().mockResolvedValue(1),
-      $$queryRaw: jest.fn().mockImplementation(async () => [{ next: BigInt((await prisma.patient.count()) + 1) }]),
+      $transaction: jest.fn(callback => callback(prisma)),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockImplementation(async () => [{ next: BigInt((await prisma.patient.count()) + 1) }]),
       user: { findUnique: jest.fn().mockResolvedValue({ id: "user-1", role: "receptionist", isActive: true }) },
       auditLog: { create: jest.fn().mockResolvedValue({}) },
       patient: {
@@ -86,17 +86,17 @@ describe('PatientsService', () => {
     prisma.patient.findFirst.mockResolvedValue(null);
     prisma.patient.create.mockImplementation(({ data }) => Promise.resolve({ id: 'p1', ...data }));
     await service.create(baseDto, 'user-1');
-    expect(prisma.$$executeRaw).toHaveBeenCalledTimes(1);
-    expect(prisma.user.findUnique.mock.invocationCallOrder[0]).toBeLessThan(prisma.$$executeRaw.mock.invocationCallOrder[0]);
-    expect(prisma.$$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(prisma.patient.findFirst.mock.invocationCallOrder[0]);
-    expect(prisma.patient.findFirst.mock.invocationCallOrder[0]).toBeLessThan(prisma.$$queryRaw.mock.invocationCallOrder[0]);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.user.findUnique.mock.invocationCallOrder[0]).toBeLessThan(prisma.$executeRaw.mock.invocationCallOrder[0]);
+    expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(prisma.patient.findFirst.mock.invocationCallOrder[0]);
+    expect(prisma.patient.findFirst.mock.invocationCallOrder[0]).toBeLessThan(prisma.$queryRaw.mock.invocationCallOrder[0]);
   });
 
   it('explicit override still acquires the same lock without checking duplicates', async () => {
     prisma.patient.count.mockResolvedValue(0);
     prisma.patient.create.mockImplementation(({ data }) => Promise.resolve({ id: 'p1', ...data }));
     await service.create(baseDto, 'user-1', true);
-    expect(prisma.$$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.patient.findFirst).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe('PatientsService', () => {
   });
   it('admin correction converts date, atomically records redacted changed fields', async () => {
     prisma.user.findUnique.mockResolvedValue({id:'admin',role:'admin',isActive:true});
-    prisma.$$queryRaw.mockResolvedValue([]);
+    prisma.$queryRaw.mockResolvedValue([]);
     const before={id:'p1',...baseDto,dateOfBirth:new Date('1990-01-01')};
     prisma.patient.findUnique.mockResolvedValue(before);
     prisma.patient.update.mockImplementation(({data})=>Promise.resolve({...before,...data}));
@@ -162,4 +162,3 @@ describe('PatientsService', () => {
   });
 
 });
-

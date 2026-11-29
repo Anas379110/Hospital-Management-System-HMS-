@@ -205,4 +205,3 @@ GET /patients/search accepts search (trimmed1..80 UTF-16 code units) and optiona
 No total, alphabetical ordering or snapshot is promised. Inserts before an already passed id appear on refresh; updates/deletes can change live membership. URLs can be logged by HTTP infrastructure. Text boundary id above1024 UTF8bytes returns409 PATIENT_SEARCH_UNSUPPORTED_CURSOR_BOUNDARY, no partial success; refine search. The UI retains only a clearly labeled successful prior page, disables Next and never automatically retries that code. Initial failure shows no failed-request rows. No schema/key/dependency changes. Local fictional qualification only; no hosted acceptance.
 
 Cost note: search runs without a dedicated search index and scans along the primary key. This is a measured-cost question for a real project, not accepted because the deployment is a demonstration. Index options need a separate schema decision.
-
