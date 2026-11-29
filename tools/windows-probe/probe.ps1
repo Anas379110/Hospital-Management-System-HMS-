@@ -246,6 +246,13 @@ try {
       try {$helperFailure=Get-Content $helperFailurePath -Raw | ConvertFrom-Json
         if ($helperFailure.phase -in @('preflight','preflight-path','migrate','seed','roles','snapshot','dump','restore','compare','api-env','api-cleanup','api-runtime','api-ddl','api-fork','api-fork-load','api-fork-create','api-fork-listen','api-health','api-demo','api-patients','close','main-prepare','main-config','main-build','main-launch','main-health','main-demo','main-patients','main-terminate','main-path','main-port-pre','inspector-spawn','inspector-timeout','inspector-nonzero','inspector-json','inspector-shape','inspector-false','ui-launch','ui-launch-timeout','ui-launch-failed','ui-first-load','ui-workspace','ui-admin','ui-patient','ui-scan')) {$report['helperFailure']=$helperFailure.phase} else {$report['helperFailure']='invalid'}
         if ($helperFailure.childTermination -in @('not-started','running','exit-zero','exit-startup','exit-deadline','exit-close','exit-other','signal')) {$report['childTermination']=$helperFailure.childTermination} else {$report['childTermination']='invalid'}
+        if ($helperFailure.bootstrapExitCategory -in @('not-started','running','signal','exit-other')) {$report['bootstrapExitCategory']=$helperFailure.bootstrapExitCategory}
+        if ($helperFailure.PSObject.Properties.Name -contains 'uiDiagnostic' -and $null -ne $helperFailure.uiDiagnostic) {
+          $u=$helperFailure.uiDiagnostic
+          if ($u.language -in @('none','en','ar') -and $u.step -in @('none','language-start','role-switch','form-open','form-capture','form-fill','gender-select','submit-wait','redirect','detail-open','detail-capture','storage-check','readback','missing-api','final-scan') -and $u.failureClass -in @('timeout','assertion','navigation','other') -and ($u.counter -is [long] -or $u.counter -is [int]) -and $u.counter -ge 0 -and $u.counter -le 100) {
+            $report['uiDiagnostic']=@{language=$u.language;step=$u.step;failureClass=$u.failureClass;counter=[int]$u.counter}
+          } else {$report['uiDiagnostic']=@{invalid=$true}}
+        }
         if ($helperFailure.PSObject.Properties.Name -contains 'inspectorDiagnostic') {
           $d=$helperFailure.inspectorDiagnostic
           if ($d.mode -in @('pre','running','post') -and $d.errorCode -in @('none','ETIMEDOUT','ENOENT','EPERM','EACCES','other') -and $d.exitStatus -in @('null','zero','nonzero') -and $d.stdoutNonempty -is [bool] -and $d.stderrNonempty -is [bool]) {
@@ -254,6 +261,7 @@ try {
         }
       } catch {}
     }
+    $report['scanListCount']=[int]$script:scanDiagnostic.listCount
     Remove-Item (Join-Path $probeHome 'roundtrip-secrets.json') -Force -ErrorAction SilentlyContinue
   }
   $cleanupOk=@($cleanupDetails | Where-Object {-not $_.ok}).Count -eq 0
