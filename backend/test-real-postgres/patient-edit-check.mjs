@@ -9,7 +9,8 @@ export async function verifyPatientEditing({ call, tokens, owner, base, artifact
   assert.equal(created.status, 201); const original = created.data, path = '/patients/' + original.id;
   for (const role of ['doctor', 'nurse', 'manager', 'pharmacist', 'lab_tech', 'billing_clerk']) assert.equal((await call(path, tokens[role], { phone: '222222' }, 'PATCH')).status, 403);
   assert.equal((await call(path, null, { phone: '222222' }, 'PATCH')).status, 401);
-  for (const data of [{ dateOfBirth: '2000-01-01' }, { gender: 'female' }, { fullName: null }, { phone: null }]) assert.equal((await call(path, tokens.receptionist, data, 'PATCH')).status, 400);
+  for (const data of [{ fullName: null }, { phone: null }]) assert.equal((await call(path, tokens.receptionist, data, 'PATCH')).status, 400);
+  for (const data of [{dateOfBirth:'2000-01-01'},{gender:'female'}]) assert.equal((await call(path,tokens.receptionist,data,'PATCH')).status,403);
   const foreign = await call('/demo/start', null, {}); assert.equal(foreign.status, 201);
   assert.equal((await call(path, foreign.data.accessToken, { phone: '222222' }, 'PATCH')).status, 404);
   const updated = await call(path, tokens.admin, { address: 'Fictional Admin Address', emergencyContactName: null }, 'PATCH');
