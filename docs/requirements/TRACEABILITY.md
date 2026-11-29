@@ -29,7 +29,7 @@ Reconciled28 November2026 at20:33 Istanbul against qualification/actual Render d
 | FR2.1 patient registration fields | CreatePatientDto, patients service/UI; unit/mock/public-clinical; final hosted create/readback | Implemented fictional workflow, DTO constraints documented |
 | FR2.2 unique automatic MRN | transactional advisory lock/max suffix, per-workspace unique index; real concurrency;10k+40unique | Implemented/tested for recorded scenarios |
 | FR2.3 name/MRN/phone search | patients service, take20; browser and local10k search | Implemented first20only, no full pagination |
-| FR2.4 update plus audit | UpdatePatientDto excludes DOB/gender; transaction-audit; clinical browser/service tests | Partial interpretation: ordinary demographic edits supported, DOB/gender correction not supported; original text did not explicitly exclude those fields |
+| FR2.4 update plus audit | UpdatePatientDto eight optional fields; Admin-only DOB/gender inside transaction; redacted audit; unit, HTTP, real PostgreSQL and EN/AR browser tests | Locally implemented per approved policy: ordinary edits Admin+reception, DOB/gender Admin only with audit. Not hosted or human-UAT accepted |
 | FR2.5 duplicate name+DOB OR nationalID warning | exact name+DOB and literal nonblank nationalID warning409+force=true; public clinical browser and current patientDuplicateRace | Released literal nonblank national-ID OR exact name+DOB warning, manual force override; name+DOB serialization released. No ID trim/case/digit normalization, competing-match precedence, update-race guarantee or unique-person constraint. MRN uniqueness is separate |
 | FR3.1 appointment booking patient/doctor/department | appointment service active-doctor and relation checks; public-appointments | Implemented scoped workflow |
 | FR3.2 same-doctor same-time conflict | DBpartialuniqueindex and service409; actual DB races | Implemented exact instant collision, not duration-overlap scheduling |
@@ -62,7 +62,7 @@ Reconciled28 November2026 at20:33 Istanbul against qualification/actual Render d
 | FR8.2 add items before paid/cancelled | service locks+audit, unit/DB/browser | Implemented positive payable cases; no cancellation mutation exists |
 | FR8.3 simple0..100coverage | computeTotalsandrounding, tests | Implemented creation-time percentage, not insurer integration |
 | FR8.4 payments reject overbalance | transactional rowlocks/safe-integer checks; DB races/browser | Implemented manual fictional records, not payment processing |
-| FR8.5 derive unpaid/partial/paid | computeTotals/deriveStatus, tests | Partial edge: zero-responsibility invoice currently derives unpaid, not paid/settled. Need explicit accepted semantics and tests |
+| FR8.5 derive unpaid/partial/paid | computeTotals/deriveStatus, tests | Locally implemented per approved policy: zero-responsibility invoice stays unpaid/open and editable with a no-amount-currently-due message; no automatic closure; payment rejected until a positive balance exists. Not hosted or human-UAT accepted |
 
 ## Use-case alternatives and unresolved decisions
 
@@ -107,7 +107,7 @@ Current exact CI [46169159959](https://github.com/Anas379110/Hospital-Management
 
 [Existing evidence inspection](../testing/evidence/current-demo-reconciliation-20261128.json) records current local-recovery report hashes, source/script matches and scope. Current exact CI local recovery reports are complete on PG17/18: ENdesktop and AR390 journeys, production assets, UI bootstrap/role switching,18table restore verification and existing same-origin sessions. This is already executed evidence, not a new missing implementation. It does not carry the newer linked encounter/notes/delete states through that same recovery journey, and it does not exercise Manager or Admin setup as part of that coherent journey. Those are targeted integration-evidence gaps, not claims that the separate modules are absent.
 
-Human five-person UAT has not been performed or established by these automated tests. See [next bounded plan](../testing/WHOLE-DEMO-E2E-RECOVERY-PLAN.md). Original functional/NFR targets remain unchanged, including unresolved DOB/gender and zero-responsibility invoice semantics. No default decision is created here. Optional alternative-drug wording grants no substitution automation. The demo remains fictional and wholeHMS incomplete.
+Human five-person UAT has not been performed or established by these automated tests. See [next bounded plan](../testing/WHOLE-DEMO-E2E-RECOVERY-PLAN.md). Original functional/NFR targets remain unchanged, excluding DOB/gender correction and zero-responsibility invoice semantics, which the user approved on 29 November 2026 and which are implemented locally only (see FR2.4 and FR8.5 and docs/testing/LOCAL-VS-PUBLISHED.md). No other default decision is created here. Optional alternative-drug wording grants no substitution automation. The demo remains fictional and wholeHMS incomplete.
 
 ## Historical provenance
 
