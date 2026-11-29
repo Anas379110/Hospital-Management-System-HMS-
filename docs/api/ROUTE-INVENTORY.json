@@ -567,6 +567,22 @@
   },
   {
     "method": "GET",
+    "path": "/patients/search",
+    "controller": "modules/patients/patients.controller.ts",
+    "roles": [
+      "receptionist",
+      "doctor",
+      "nurse",
+      "admin",
+      "manager"
+    ],
+    "guards": [
+      "JwtAuthGuard",
+      "RolesGuard"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/patients",
     "controller": "modules/patients/patients.controller.ts",
     "roles": [
