@@ -25,7 +25,7 @@ export class PatientsService {
   private async generateMrn(tx: Prisma.TransactionClient): Promise<string> {
     // Caller holds the registration lock through duplicate check and allocation.
     // Count is insufficient after deletions/imports; use the highest conforming suffix.
-    const rows = await tx.$queryRaw<{ next: bigint }[]>`SELECT COALESCE(MAX(SUBSTRING(mrn FROM 5)::bigint), 0) + 1 AS next FROM patients WHERE mrn ~ '^HMS-[0-9]{1,15}`;
+    const rows = await tx.$queryRaw<{ next: bigint }[]>`SELECT COALESCE(MAX(SUBSTRING(mrn FROM 5)::bigint), 0) + 1 AS next FROM patients WHERE mrn ~ '^HMS-[0-9]{1,15}$'`;
     const next = rows[0].next.toString();
     return `HMS-${next.padStart(6, '0')}`;
   }

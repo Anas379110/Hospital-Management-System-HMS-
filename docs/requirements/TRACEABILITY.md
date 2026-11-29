@@ -112,4 +112,3 @@ Human five-person UAT has not been performed or established by these automated t
 ## Historical provenance
 
 [Preserved preparation/reconciliation notes](history/TRACEABILITY-PREPARATION-20261128.md) retain original candidate states and later reconciliations. They are not current blockers or replacement acceptance. No new role, DB, retention, clinical or billing policy is selected by this reconciliation. Historical statements about approval are retained as provenance, not independent authorization for new actions; any new effect must recover the original user-channel evidence.
-
