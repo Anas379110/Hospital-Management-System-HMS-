@@ -47,4 +47,3 @@ export class UpdatePatientDto {
   @ApiPropertyOptional({ type: 'string', nullable: true })
   emergencyContactPhone?: string;
 }
-

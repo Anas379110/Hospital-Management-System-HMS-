@@ -53,4 +53,3 @@ Department006bdc7 exactCI46112342245bothPGsuccess; actual08:44:47manualdeploy1m3
 
 ### Appointment write response candidate,2026-11-28
 Local230unit62mockHTTP27native/validator/dependency/build/lint pass. Native56schemas55operations39successcontracts; bothfreshrestrictedPG17/18 68namedappointmentwriteHTTPcases and64inputhashes/fullpriorrunnerpass. Standalonemodel320/390/1280fit,actual390/1280pixels10labelsinspected. Annotation-only four writes; independent source review/exactCI/hosted pending. No new audit/concurrency fault-injection or nested keyboard claim. WholeHMS incomplete.
-
