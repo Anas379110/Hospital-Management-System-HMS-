@@ -1410,6 +1410,45 @@
         "x-roles": []
       }
     },
+    "/demo/sample-data": {
+      "post": {
+        "operationId": "DemoController_sampleData",
+        "responses": {
+          "201": {
+            "description": "Successful JSON response. Result shape is service-defined; no unverified response schema is asserted."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing/expired token, inactive current user, or invalid/expired workspace"
+          },
+          "403": {
+            "description": "Current persisted role is not permitted"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "DemoController.sampleData",
+        "tags": [
+          "demo"
+        ],
+        "x-controller": "modules/auth/demo.controller.ts",
+        "x-guards": [
+          "JwtAuthGuard",
+          "RolesGuard"
+        ],
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
     "/demo/start": {
       "post": {
         "operationId": "DemoController_start",

@@ -246,6 +246,17 @@ jobs:
           HMS_PRESULTS_CI: 'true'
           HMS_PRESULTS_ARTIFACTS: ../frontend/browser-artifacts/presults
           HMS_PRESULTS_DATABASE_URL: postgresql://hms_test:isolated-ci-only@127.0.0.1:5432/hms_test_presults?schema=public&connection_limit=4
+      - run: createdb -h 127.0.0.1 -U hms_test hms_test_demosample
+        env:
+          PGPASSWORD: isolated-ci-only
+      - run: node test-real-postgres/demo-sample-data.mjs
+        working-directory: backend
+        env:
+          HMS_DEMOSAMPLE_CI: 'true'
+          HMS_DEMOSAMPLE_BROWSER: 'true'
+          HMS_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+          HMS_DEMOSAMPLE_ARTIFACTS: ../frontend/browser-artifacts/demosample
+          HMS_DEMOSAMPLE_DATABASE_URL: postgresql://hms_test:isolated-ci-only@127.0.0.1:5432/hms_test_demosample?schema=public&connection_limit=4
       - run: createdb -h 127.0.0.1 -U hms_test hms_test_isolation
         env:
           PGPASSWORD: isolated-ci-only

@@ -5,6 +5,8 @@ import { PrismaClient, Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { demoMode, workspaceContext } from '../../prisma/workspace-context';
+import { requireActor } from '../../common/transaction-audit';
+import { loadSampleData } from './demo-sample-data';
 
 @Injectable()
 export class DemoService implements OnModuleDestroy {
@@ -30,6 +32,29 @@ export class DemoService implements OnModuleDestroy {
     if (!demoMode()) throw new NotFoundException();
     // Only redacted business metadata, no patient demographics, tokens or IPs.
     return this.prisma.auditLog.findMany({take:100,orderBy:{createdAt:'desc'},select:{id:true,action:true,entityType:true,entityId:true,createdAt:true,user:{select:{username:true,role:true}}}});
+  }
+  // Opt-in fictional sample clinical data for the caller's own workspace only (admin role, public demo mode).
+  async loadSample(actorId: string) {
+    if (!demoMode()) throw new NotFoundException();
+    // A concurrent patient registration can take the same MRN; retry the whole load once.
+    for (let attempt = 0; ; attempt++) {
+      try { return await this.loadSampleOnce(actorId); }
+      catch (error: unknown) {
+        if ((error as { code?: string }).code !== 'P2002' || attempt >= 1) throw error;
+      }
+    }
+  }
+  private loadSampleOnce(actorId: string) {
+    return this.prisma.$transaction(async tx => {
+      await requireActor(tx, actorId, [Role.admin]);
+      const [doctor, labTech, department] = await Promise.all([
+        tx.user.findFirst({ where: { role: Role.doctor, isActive: true }, select: { id: true } }),
+        tx.user.findFirst({ where: { role: Role.lab_tech, isActive: true }, select: { id: true } }),
+        tx.department.findFirst({ select: { id: true }, orderBy: { id: 'asc' } }),
+      ]);
+      if (!doctor || !labTech || !department) throw new NotFoundException({ error: { code: 'DEMO_SEED_MISSING', message: 'Demo workspace seed is incomplete', details: [] } });
+      return loadSampleData(tx, { adminId: actorId, doctorId: doctor.id, labTechId: labTech.id, departmentId: department.id, now: new Date() });
+    });
   }
   async token(workspace: string, role: Role) {
     if (!demoMode()) throw new NotFoundException();

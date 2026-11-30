@@ -1,4 +1,5 @@
 import RetentionNotice from './RetentionNotice';
+import DemoSampleData from './DemoSampleData';
 import { MenuItem, Select, Alert, Box, Button, Container, Divider, Drawer, IconButton, Paper, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -55,7 +56,7 @@ export default function AppLayout() {
         </Box>
       </Drawer>
       <Container maxWidth="xl" sx={{ py: { xs: 2, md: 3 } }}>
-        {localStorage.getItem('hms_demo')==='true'?<RetentionNotice />:<Alert severity="info">{t('app.demoNotice')}</Alert>}
+        {localStorage.getItem('hms_demo')==='true'?<><RetentionNotice /><DemoSampleData /></>:<Alert severity="info">{t('app.demoNotice')}</Alert>}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '220px minmax(0, 1fr)' }, gap: 3, alignItems: 'start' }}>
           {user && <Paper component="nav" aria-label={t('nav.label')} elevation={0} sx={{ display: { xs: 'none', md: 'block' }, border: '1px solid #dbe3e8', borderRadius: 3, p: 2 }}>
             <Typography variant="overline" color="text.secondary">{t('nav.workspace')}</Typography>

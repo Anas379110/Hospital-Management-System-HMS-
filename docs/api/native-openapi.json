@@ -2715,6 +2715,41 @@
         "x-roles": []
       }
     },
+    "/api/v1/demo/sample-data": {
+      "post": {
+        "description": "Opt-in fictional sample clinical data for the caller's own demo workspace. Idempotent. Role permissions and service-level limits are described in docs/api/API.md. This annotation does not alter authorization.",
+        "operationId": "DemoController_sampleData",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Successful JSON response. Result shape is service-defined; no unverified response schema is asserted."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing/expired token, inactive current user, or invalid/expired workspace"
+          },
+          "403": {
+            "description": "Current persisted role is not permitted"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "DemoController.loadSample",
+        "x-auth": "roles",
+        "x-availability": "HMS_PUBLIC_DEMO=true only; service returns404 outside public mode",
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/demo/start": {
       "post": {
         "description": "Role permissions and service-level limits are described in docs/api/API.md. This annotation does not alter authorization.",

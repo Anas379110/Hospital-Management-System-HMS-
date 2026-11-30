@@ -153,6 +153,18 @@
   },
   {
     "method": "POST",
+    "path": "/demo/sample-data",
+    "controller": "modules/auth/demo.controller.ts",
+    "roles": [
+      "admin"
+    ],
+    "guards": [
+      "JwtAuthGuard",
+      "RolesGuard"
+    ]
+  },
+  {
+    "method": "POST",
     "path": "/demo/start",
     "controller": "modules/auth/demo.controller.ts",
     "roles": [],

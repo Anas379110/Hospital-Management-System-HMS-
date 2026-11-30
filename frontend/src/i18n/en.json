@@ -366,7 +366,15 @@
     "capacity": "The demo is at capacity. Try again later. Existing visitor workspaces will not be deleted to make room.",
     "startWaiting": "Starting your fictional workspace. Free hosting may need time to wake after inactivity. Keep this page open. We will not send another request automatically. A timeout stops waiting here, not work already running on the server.",
     "startUnknown": "Starting the workspace may have completed, but we did not receive confirmation or a session. Wait one minute, then press Start again yourself. We cannot recover a session whose reply was lost. An unused workspace expires after 24 hours of inactivity, not immediately.",
-    "startCooldown": "Wait {{seconds}} seconds before starting again"
+    "startCooldown": "Wait {{seconds}} seconds before starting again",
+    "sample": {
+      "title": "Try the clinical roles",
+      "body": "This workspace starts nearly empty. Load fictional sample patients, appointments, prescriptions, lab orders and results, then switch role (doctor, lab technician, pharmacist) from the role menu. Fictional data only; it is deleted with the workspace.",
+      "button": "Load sample clinical data",
+      "loaded": "Sample data loaded: 6 fictional patients, 4 medicines, 3 appointments for tomorrow, pending prescriptions and lab orders, and 25 results for one patient. Switch role to explore: the doctor and lab technician see orders and results, the pharmacist sees pending prescriptions.",
+      "already": "Sample data is already loaded in this workspace.",
+      "failed": "Could not load sample data. Try again in a moment."
+    }
   },
   "audit": {
     "unknownAction": "Recorded action",
