@@ -24,7 +24,11 @@ export function createApiDocument(app: INestApplication) {
     .setDescription('Fictional data only. Request DTOs and query parameters are annotated in source. Success result shapes remain service-defined unless explicitly described. Public demo workspace role switching is intentional, not a production identity feature. Public mode and deployment limits are described in docs/api/API.md.')
     .setVersion('0.3.0')
     .addBearerAuth()
-    .build());
+    .build(), {
+    // Swagger 11 adds a controller-name tag to untagged controllers. The
+    // released document has none, so keep the API model unchanged.
+    autoTagControllers: false,
+  });
 }
 
 export function setupApiDocumentation(app: INestApplication) {

@@ -18,6 +18,8 @@ export async function createApplication(options: { logger?: false; appFactory?: 
   validateRateLimitIdentityConfiguration();
   const app = options.appFactory ? await options.appFactory() : await NestFactory.create(AppModule, { logger: options.logger });
   app.getHttpAdapter().getInstance().set('trust proxy', trustedProxyAddresses(process.env.HMS_TRUSTED_PROXY_ADDRESSES));
+  // Express 5 defaults to the simple query parser. Express 4 used qs, so keep it to leave query behavior unchanged.
+  app.getHttpAdapter().getInstance().set('query parser', 'extended');
   app.use(qualificationGate());
   app.use(qualificationIdentity());
   app.use((_req: unknown, _res: unknown, next: () => void) => workspaceContext.run('', next));

@@ -26,7 +26,7 @@ for (const file of controllers) for (const C of Object.values(require(file))) {
   }
 }
 if (!operations) throw new Error('No route operations inspected. Empty coverage is not a pass.');
-const expected = { '@nestjs/core': '10.4.22', '@nestjs/common': '10.4.22', 'file-type': '20.4.1' };
+const expected = { '@nestjs/core': '11.2.12', '@nestjs/common': '11.2.12', 'file-type': '21.3.4' };
 for (const [name, version] of Object.entries(expected)) {
   const installed = JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8'));
   if (installed.version !== version) hits.push(`${name}: reviewed ${version}, installed ${installed.version}`);

@@ -58,3 +58,11 @@ No dependency edits, suppression, upgrade, deployment, key/account/schema change
 ## Classification note
 
 HMS is a real project tested with fictional data. Dependency exposure is therefore not deferred because the public deployment is a demonstration. The dependency upgrade stays an open decision with the documented options and their impact; no upgrade is applied and none is scheduled by this note.
+
+## Renewed triage after the Nest 11 runtime upgrade, 2026-11-30
+
+Installed runtime versions are now @nestjs/core 11.2.12, @nestjs/common 11.2.12 (express 5.2.1, body-parser 2.4.0) and file-type 21.3.4. Each version is at or above the fixed version in the table above (core 11.1.18, file-type 21.3.2). `npm audit --omit=dev` reports 0 vulnerabilities, down from 6 moderate nodes. The activation-marker scan is unchanged and still passes with no hits, so no SSE, file-detection or upload path was introduced. The version tripwire now expects the versions above; it is a drift detector and still fails on any later change.
+
+The full audit still reports 3 moderate build-tooling findings (@nestjs/cli via glob and minimatch). They are not in the production tree.
+
+This is a version-drift review, not a claim that no vulnerability exists. Local audit output only; no CI run is recorded here.

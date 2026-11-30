@@ -25,7 +25,7 @@ describe('dependency advisory future-feature review tripwire', () => {
 
   it('requires renewed context when installed dependency versions change', () => {
     const root = join(__dirname, '../..');
-    const expected: Record<string, string> = { '@nestjs/core': '10.4.22', '@nestjs/common': '10.4.22', 'file-type': '20.4.1' };
+    const expected: Record<string, string> = { '@nestjs/core': '11.2.12', '@nestjs/common': '11.2.12', 'file-type': '21.3.4' };
     for (const [name, version] of Object.entries(expected)) {
       const installed = JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')) as { version: string };
       if (installed.version !== version) throw new Error(`Reopen advisory triage before merging: ${name} changed from reviewed ${version} to ${installed.version}. This is context drift, not proof of vulnerability.`);

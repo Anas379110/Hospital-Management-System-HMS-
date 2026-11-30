@@ -7,6 +7,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { parseJwtExpiresIn } from './jwt-expiry';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
         secret: config.getOrThrow<string>('JWT_SECRET'),
         // Public demo expiry is the database's sliding24h idle deadline.
         // A fixed JWT lifetime would log out active visitors early.
-        signOptions: config.get<string>('HMS_PUBLIC_DEMO') === 'true' ? {} : { expiresIn: config.get<string>('JWT_EXPIRES_IN') ?? '8h' },
+        signOptions: config.get<string>('HMS_PUBLIC_DEMO') === 'true' ? {} : { expiresIn: parseJwtExpiresIn(config.get<string>('JWT_EXPIRES_IN') ?? '8h') },
       }),
     }),
   ],
