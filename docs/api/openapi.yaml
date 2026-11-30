@@ -2878,6 +2878,49 @@
         ]
       }
     },
+    "/medications/search": {
+      "get": {
+        "operationId": "PharmacyController_searchMedications",
+        "responses": {
+          "200": {
+            "description": "Successful JSON response. Result shape is service-defined; no unverified response schema is asserted."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing/expired token, inactive current user, or invalid/expired workspace"
+          },
+          "403": {
+            "description": "Current persisted role is not permitted"
+          },
+          "409": {
+            "description": "Cursor boundary cannot be encoded; refine the search"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PharmacyController.searchMedications",
+        "tags": [
+          "/"
+        ],
+        "x-controller": "modules/pharmacy/pharmacy.controller.ts",
+        "x-guards": [
+          "JwtAuthGuard",
+          "RolesGuard"
+        ],
+        "x-roles": [
+          "pharmacist",
+          "admin"
+        ]
+      }
+    },
     "/medications/{id}/stock": {
       "patch": {
         "operationId": "PharmacyController_adjustStock",

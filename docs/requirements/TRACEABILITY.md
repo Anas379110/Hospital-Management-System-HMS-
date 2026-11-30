@@ -49,7 +49,7 @@ Reconciled28 November2026 at20:33 Istanbul against qualification/actual Render d
 
 | Requirement | Actual code / evidence | Status and remaining limit |
 | --- | --- | --- |
-| FR6.1 inventory management | medications create/stock adjustment and reasoncodes; pharmacy unit/mock/public-stock | Implemented stock quantity workflows; general medication metadata editing not exposed |
+| FR6.1 inventory management | medications create/stock adjustment and reasoncodes; pharmacy unit/mock/public-stock | Implemented stock quantity workflows; general medication metadata editing not exposed. Medication picker in stock adjustment and the dispense dialog uses additive GET /medications/search (name search, 20 per page, shown-of-total, no-match and load-error states); /medications array route and the create acknowledgement are unchanged. Local verification only, not CI |
 | FR6.2 pending prescriptions | pharmacy pendingPrescriptions+pendingPrescriptionsPage+UI; stock browser | Implemented first-party queue. Array route unchanged and unbounded for old clients; UI uses the cursor-paged route (20 rows, Load more, shown-of-total, Refresh queue). Live read, no snapshot guarantee |
 | FR6.3 atomic dispense/decrement | service transaction/locks/audit; actual DB concurrency+public-stock | Implemented fictional workflow |
 | FR6.4 insufficient stock no partial deduction |409androllbacktests | Implemented/tested scoped contention |

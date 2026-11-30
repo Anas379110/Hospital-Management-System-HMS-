@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StockReasonCode } from './dto/adjust-stock.dto';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { DispensePrescriptionDto } from './dto/dispense-prescription.dto';
+import { MEDICATION_SEARCH_PAGE_SIZE, MedicationSearchBoundary, encodeMedicationCursor } from './medication-search';
 import { RX_PENDING_PAGE_SIZE, RxPendingBoundary, encodeRxPendingCursor } from './rx-pending-page';
 
 @Injectable()
@@ -30,6 +31,29 @@ export class PharmacyService {
 
   async listMedications() {
     return this.prisma.medication.findMany({ orderBy: { name: 'asc' } });
+  }
+
+  // Additive searchable, paged medication picker source. Order is (name, id); the old array route is unchanged.
+  // Live read: rows changed after a boundary appear or move on later pages. matchTotal is every current match.
+  async searchMedications(search: string, after?: MedicationSearchBoundary, workspace?: string) {
+    return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const filter = search === '' ? Prisma.sql`TRUE` : Prisma.sql`position(lower(${search}) in lower(name)) > 0`;
+      const keyset = after === undefined ? Prisma.empty : Prisma.sql`AND (name, id) > (${after.name}, ${after.id})`;
+      const rows = await tx.$queryRaw<{ id: string; name: string }[]>(Prisma.sql`
+        SELECT id, name FROM medications WHERE ${filter} ${keyset}
+        ORDER BY name ASC, id ASC
+        LIMIT ${MEDICATION_SEARCH_PAGE_SIZE + 1}
+      `);
+      const totals = await tx.$queryRaw<{ n: bigint }[]>(Prisma.sql`SELECT count(*) AS n FROM medications WHERE ${filter}`);
+      const matchTotal = Number(totals[0]?.n ?? 0);
+      const hasMore = rows.length > MEDICATION_SEARCH_PAGE_SIZE;
+      const pageRows = rows.slice(0, MEDICATION_SEARCH_PAGE_SIZE);
+      const found = pageRows.length === 0 ? [] : await tx.medication.findMany({ where: { id: { in: pageRows.map(row => row.id) } } });
+      const byId = new Map(found.map(item => [item.id, item]));
+      const items = pageRows.flatMap(row => { const item = byId.get(row.id); return item ? [item] : []; });
+      const last = pageRows[pageRows.length - 1];
+      return { items, hasMore, nextCursor: hasMore ? encodeMedicationCursor({ name: last.name, id: last.id }, search, workspace) : null, matchTotal };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 
   // FR-6.5

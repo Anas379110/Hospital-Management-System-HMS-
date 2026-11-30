@@ -520,5 +520,15 @@
     "stock": "Current stock",
     "threshold": "Reorder threshold",
     "error": "Could not load low stock. Refresh to try again."
+  },
+  "medicationPicker": {
+    "search": "Search medications",
+    "shown": "Showing {{shown}} of {{total}} matching medications.",
+    "showMore": "Show more",
+    "noMatch": "No medication matches this search.",
+    "loading": "Loading medications",
+    "error": "Medications could not be loaded. The list may be incomplete.",
+    "retry": "Retry",
+    "typeToNarrow": "Type to narrow the list."
   }
 }

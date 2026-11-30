@@ -1,10 +1,11 @@
-import { MedicationResponseDto, StockAdjustmentResponseDto, PendingPrescriptionResponseDto, PendingPrescriptionPageResponseDto } from './dto/pharmacy-response.dto';
+import { MedicationResponseDto, StockAdjustmentResponseDto, PendingPrescriptionResponseDto, PendingPrescriptionPageResponseDto, MedicationSearchPageResponseDto } from './dto/pharmacy-response.dto';
 import { PrescriptionResponseDto } from '../encounters/dto/clinical-response.dto';
 import { ApiOperation, ApiResponse, ApiExtension, ApiQuery } from '@nestjs/swagger';
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { demoMode } from '../../prisma/workspace-context';
+import { parseMedicationSearch } from './medication-search';
 import { decodeRxPendingCursor } from './rx-pending-page';
 import { PharmacyService } from './pharmacy.service';
 import { CreateMedicationDto } from './dto/create-medication.dto';
@@ -67,6 +68,26 @@ export class PharmacyController {
   @ApiResponse({"status": 429, "description": "Rate limit exceeded"})
   lowStock() {
     return this.pharmacyService.lowStock();
+  }
+
+  @Get('medications/search')
+  @Roles(Role.pharmacist, Role.admin)
+  @ApiOperation({ summary: 'PharmacyController.searchMedications', description: 'Case-insensitive name search, (name, id) ordered, 20 rows per page with hasMore and matchTotal. Blank search lists all. The array route is unchanged.' })
+  @ApiExtension('x-roles', ['pharmacist', 'admin'])
+  @ApiExtension('x-auth', 'roles')
+  @ApiQuery({ name: 'search', required: false, schema: { type: 'string', maxLength: 80 } })
+  @ApiQuery({ name: 'cursor', required: false, schema: { type: 'string' }, description: 'Opaque nonsecret continuation (max 1024 characters, enforced by the service); bound to the search text and workspace context for correctness, not authorization.' })
+  @ApiResponse({ status: 200, type: MedicationSearchPageResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid search or cursor, without value echo.' })
+  @ApiResponse({ status: 401, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 403, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 409, description: 'The cursor boundary cannot be encoded; refine the search.' })
+  @ApiResponse({ status: 429, description: 'See docs/api/API.md.' })
+  searchMedications(@Query() query: Record<string, unknown>, @Req() req: AuthedRequest) {
+    const workspace = demoMode() ? req.user.workspace : undefined;
+    if (demoMode() && !workspace) throw new UnauthorizedException();
+    const { search, after } = parseMedicationSearch(query, workspace);
+    return this.pharmacyService.searchMedications(search, after, workspace);
   }
 
   @Patch('medications/:id/stock')

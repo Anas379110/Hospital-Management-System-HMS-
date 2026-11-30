@@ -975,6 +975,38 @@
         ],
         "type": "object"
       },
+      "MedicationSearchPageResponseDto": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MedicationResponseDto"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "matchTotal": {
+            "description": "All current matches in the workspace at read time, so a viewer can see how many are not yet shown.",
+            "minimum": 0,
+            "type": "number"
+          },
+          "nextCursor": {
+            "description": "Opaque nonsecret continuation bound to the search text. Null on the final page; live read, no snapshot guarantee.",
+            "maxLength": 1024,
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore",
+          "nextCursor",
+          "matchTotal"
+        ],
+        "type": "object"
+      },
       "OrderingUserIdentityResponseDto": {
         "properties": {
           "fullName": {
@@ -4296,6 +4328,73 @@
           }
         ],
         "summary": "PharmacyController.lowStock",
+        "tags": [
+          "pharmacy"
+        ],
+        "x-auth": "roles",
+        "x-roles": [
+          "pharmacist",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/medications/search": {
+      "get": {
+        "description": "Case-insensitive name search, (name, id) ordered, 20 rows per page with hasMore and matchTotal. Blank search lists all. The array route is unchanged.",
+        "operationId": "PharmacyController_searchMedications",
+        "parameters": [
+          {
+            "description": "Opaque nonsecret continuation (max 1024 characters, enforced by the service); bound to the search text and workspace context for correctness, not authorization.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationSearchPageResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid search or cursor, without value echo."
+          },
+          "401": {
+            "description": "See docs/api/API.md."
+          },
+          "403": {
+            "description": "See docs/api/API.md."
+          },
+          "409": {
+            "description": "The cursor boundary cannot be encoded; refine the search."
+          },
+          "429": {
+            "description": "See docs/api/API.md."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "PharmacyController.searchMedications",
         "tags": [
           "pharmacy"
         ],

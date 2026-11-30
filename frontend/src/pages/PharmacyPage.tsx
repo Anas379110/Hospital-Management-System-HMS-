@@ -1,5 +1,7 @@
 import LowStock from '../components/LowStock';
 import MedicationCreate from '../components/MedicationCreate';
+import MedicationPicker from '../components/MedicationPicker';
+import type { Medication } from '../types/pharmacy';
 import { useState } from 'react';
 import {
   Alert,
@@ -20,7 +22,6 @@ import {
 } from '@mui/material';
 import {
   useAdjustStock,
-  useMedications,
   usePendingPrescriptionPages,
   useRestartPendingPrescriptions,
   useDispensePrescription,
@@ -34,7 +35,8 @@ import { useAuth } from '../hooks/useAuth';
 export default function PharmacyPage() {
   const { t } = useTranslation();
   const adjustStock = useAdjustStock();
-  const [stockId, setStockId] = useState('');
+  const [stockMed, setStockMed] = useState<Medication | null>(null);
+  const stockId = stockMed?.id ?? '';
   const [delta, setDelta] = useState('');
   const [reasonCode, setReasonCode] = useState<'restock' | 'correction' | 'disposal'>('correction');
   const [stockSuccess, setStockSuccess] = useState(false);
@@ -49,11 +51,11 @@ export default function PharmacyPage() {
   const pending = queue.data ? flattenRxPages(queue.data.pages) : undefined;
   const lastPage = queue.data?.pages[queue.data.pages.length - 1];
   const restartQueue = useRestartPendingPrescriptions();
-  const { data: medications } = useMedications();
   const dispense = useDispensePrescription();
 
   const [dialogRx, setDialogRx] = useState<PendingPrescription | null>(null);
-  const [medicationId, setMedicationId] = useState('');
+  const [dispenseMed, setDispenseMed] = useState<Medication | null>(null);
+  const medicationId = dispenseMed?.id ?? '';
   const [quantity, setQuantity] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +69,7 @@ export default function PharmacyPage() {
         quantityDispensed: Number(quantity),
       });
       setDialogRx(null);
-      setMedicationId('');
+      setDispenseMed(null);
       setQuantity('');
     } catch (err) {
       // FR-6.4: رسالة نقص المخزون الواضحة تظهر هنا حرفياً كما بالـ Backend
@@ -82,10 +84,10 @@ export default function PharmacyPage() {
       </Typography>
 
       <LowStock />
-      <MedicationCreate onCreated={medication => setStockId(medication.id)} />
+      <MedicationCreate onCreated={medication => setStockMed(medication)} />
       <Card sx={{ mb: 3 }}><CardContent>
         <Typography variant="h6">{t('stock.title')}</Typography>
-        <TextField fullWidth select margin="normal" label={t('stock.medication')} value={stockId} onChange={e => setStockId(e.target.value)}>{medications?.map(m => <MenuItem key={m.id} value={m.id}>{m.name} ({m.currentStock})</MenuItem>)}</TextField>
+        <MedicationPicker label={t('stock.medication')} value={stockMed} onChange={next => { setStockMed(next); setStockSuccess(false); }} onQueryChange={() => setStockSuccess(false)} />
         <TextField fullWidth type="number" margin="normal" label={t('stock.delta')} value={delta} onChange={e => setDelta(e.target.value)} />
         <TextField fullWidth select margin="normal" label={t('stock.reason')} value={reasonCode} onChange={e => setReasonCode(e.target.value as typeof reasonCode)}>{(['restock','correction','disposal'] as const).map(code => <MenuItem key={code} value={code}>{t(`stock.${code}`)}</MenuItem>)}</TextField>
         <Typography variant="body2" sx={{ my: 1 }}>{t('stock.noPersonalText')}</Typography>
@@ -149,20 +151,7 @@ export default function PharmacyPage() {
       <Dialog open={!!dialogRx} onClose={() => setDialogRx(null)} fullWidth maxWidth="sm">
         <DialogTitle>{t('pharmacy.dispense')} {dialogRx?.medicationName}</DialogTitle>
         <DialogContent>
-          <TextField
-            select
-            fullWidth
-            margin="normal"
-            label={t('pharmacy.medication')}
-            value={medicationId}
-            onChange={(e) => setMedicationId(e.target.value)}
-          >
-            {medications?.map((m) => (
-              <MenuItem key={m.id} value={m.id}>
-                {m.name} {t('pharmacy.available')}: {m.currentStock} {m.unit}
-              </MenuItem>
-            ))}
-          </TextField>
+          <MedicationPicker label={t('pharmacy.medication')} value={dispenseMed} onChange={setDispenseMed} showUnit />
           <TextField
             fullWidth
             margin="normal"

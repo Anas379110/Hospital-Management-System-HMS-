@@ -263,7 +263,22 @@ function createJourney({ page, changeRole, label, lang, origin, out }) {
       .waitFor();
   }
   async function selectMedication() {
-    await select(expected.medicationId);
+    // The searchable picker lists names, not ids: search the exact name, then
+    // require one option with that exact title; dispensed() verifies the id.
+    await page
+      .getByRole("dialog")
+      .getByRole("combobox")
+      .fill(expected.medicationName);
+    const exact = page.locator(
+      '[role=option][title="' + expected.medicationName + '"]',
+    );
+    await exact.waitFor();
+    assert.equal(
+      await exact.count(),
+      1,
+      "Exact observed name must be a unique UI option",
+    );
+    await exact.click();
   }
   async function dispensed(response) {
     const row = await saved(response);

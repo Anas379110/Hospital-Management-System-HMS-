@@ -65,3 +65,17 @@ export class PendingPrescriptionPageResponseDto {
   @ApiProperty({ type: Number, minimum: 0, description: 'All currently pending prescriptions in the workspace at read time, so a viewer can see how many are not yet shown.' })
   pendingTotal!: number;
 }
+
+export class MedicationSearchPageResponseDto {
+  @ApiProperty({ type: [MedicationResponseDto], maxItems: 20 })
+  items!: MedicationResponseDto[];
+
+  @ApiProperty({ type: Boolean })
+  hasMore!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 1024, description: 'Opaque nonsecret continuation bound to the search text. Null on the final page; live read, no snapshot guarantee.' })
+  nextCursor!: string | null;
+
+  @ApiProperty({ type: Number, minimum: 0, description: 'All current matches in the workspace at read time, so a viewer can see how many are not yet shown.' })
+  matchTotal!: number;
+}

@@ -214,6 +214,18 @@ jobs:
           HMS_BROWSER_EXECUTABLE: /usr/bin/google-chrome
           HMS_LABPAGE_ARTIFACTS: ../frontend/browser-artifacts/labpage
           HMS_LABPAGE_DATABASE_URL: postgresql://hms_test:isolated-ci-only@127.0.0.1:5432/hms_test_labpage?schema=public&connection_limit=4
+      - run: createdb -h 127.0.0.1 -U hms_test hms_test_medsearch
+        env:
+          PGPASSWORD: isolated-ci-only
+      - run: node test-real-postgres/medication-search.mjs
+        working-directory: backend
+        env:
+          HMS_MEDSEARCH_CI: 'true'
+          HMS_MEDSEARCH_BROWSER: 'true'
+          HMS_MEDSEARCH_LEGACY: 'true'
+          HMS_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+          HMS_MEDSEARCH_ARTIFACTS: ../frontend/browser-artifacts/medsearch
+          HMS_MEDSEARCH_DATABASE_URL: postgresql://hms_test:isolated-ci-only@127.0.0.1:5432/hms_test_medsearch?schema=public&connection_limit=4
       - run: createdb -h 127.0.0.1 -U hms_test hms_test_rxpage
         env:
           PGPASSWORD: isolated-ci-only

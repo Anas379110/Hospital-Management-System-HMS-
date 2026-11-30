@@ -4,6 +4,7 @@ import { type CreateMedicationInput } from '../components/medicationCreate';
 import { responseIsCurrent } from '../api/sessionIsolation';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sessionEpoch } from '../api/sessionIsolation';
+import { validMedicationSearchPage, type MedicationSearchPage } from './medicationSearchPage';
 import { validRxPendingPage, type RxPendingPage } from './rxPendingPage';
 import { apiClient } from '../api/client';
 import type { Medication, PendingPrescription } from '../types/pharmacy';
@@ -12,6 +13,25 @@ export function useMedications() {
   return useQuery({
     queryKey: ['medications'],
     queryFn: async () => (await apiClient.get<Medication[]>('/medications')).data,
+  });
+}
+
+/** Server-side name search, 20 rows per page. Every page is validated; hidden matches are always visible through matchTotal. */
+export function useMedicationSearch(identity: string, search: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['medications', 'search', identity, sessionEpoch(), search],
+    enabled,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }): Promise<MedicationSearchPage> => {
+      const params: Record<string, string> = {};
+      if (search !== '') params.search = search;
+      if (pageParam !== null) params.cursor = pageParam;
+      const response = await apiClient.get<unknown>('/medications/search', { params, signal });
+      if (!validMedicationSearchPage(response.data) || !responseIsCurrent(response.data)) throw new Error('Unverified medication search response');
+      return response.data;
+    },
+    getNextPageParam: (last: MedicationSearchPage) => (last.hasMore ? last.nextCursor : undefined),
+    retry: false,
   });
 }
 

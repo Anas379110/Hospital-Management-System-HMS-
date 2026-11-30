@@ -470,6 +470,19 @@
   },
   {
     "method": "GET",
+    "path": "/medications/search",
+    "controller": "modules/pharmacy/pharmacy.controller.ts",
+    "roles": [
+      "pharmacist",
+      "admin"
+    ],
+    "guards": [
+      "JwtAuthGuard",
+      "RolesGuard"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/medications",
     "controller": "modules/pharmacy/pharmacy.controller.ts",
     "roles": [
