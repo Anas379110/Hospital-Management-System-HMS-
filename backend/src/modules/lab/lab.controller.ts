@@ -1,4 +1,4 @@
-import { TestOrderResponseDto, PendingTestOrderResponseDto, PendingTestOrderPageResponseDto } from './dto/test-order-response.dto';
+import { TestOrderResponseDto, PendingTestOrderResponseDto, PendingTestOrderPageResponseDto, PatientResultsPageResponseDto } from './dto/test-order-response.dto';
 import { ApiOperation, ApiResponse, ApiExtension, ApiQuery } from '@nestjs/swagger';
 import { Body, Controller, Get, Param, Post, Query, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -12,6 +12,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { Audit } from '../../common/decorators/audit.decorator';
 import { demoMode } from '../../prisma/workspace-context';
 import { decodeLabPendingCursor } from './lab-pending-page';
+import { decodePatientResultsCursor } from './patient-results-page';
 
 interface AuthedRequest {
   user: { userId: string; username: string; role: Role; workspace?: string };
@@ -97,5 +98,22 @@ export class LabController {
   @ApiResponse({"status": 429, "description": "Rate limit exceeded"})
   getPatientResults(@Param('id') id: string) {
     return this.labService.getPatientResults(id);
+  }
+
+  @Get('patients/:id/test-results/page')
+  @Roles(Role.doctor, Role.nurse, Role.admin, Role.lab_tech)
+  @ApiOperation({ summary: 'LabController.getPatientResultsPage', description: 'Live (completed_at, id) descending completed results for one patient, 20 rows per page with hasMore and resultsTotal. The array route is unchanged.' })
+  @ApiExtension('x-roles', ['doctor', 'nurse', 'admin', 'lab_tech'])
+  @ApiExtension('x-auth', 'roles')
+  @ApiQuery({ name: 'cursor', required: false, schema: { type: 'string' }, description: 'Opaque nonsecret continuation (max 1024 characters, enforced by the service); bound to the patient and workspace context for correctness, not authorization.' })
+  @ApiResponse({ status: 200, type: PatientResultsPageResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid cursor, without value echo.' })
+  @ApiResponse({ status: 401, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 403, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 429, description: 'See docs/api/API.md.' })
+  getPatientResultsPage(@Param('id') id: string, @Query('cursor') cursor: string | undefined, @Req() req: AuthedRequest) {
+    const workspace = demoMode() ? req.user.workspace : undefined;
+    if (demoMode() && !workspace) throw new UnauthorizedException();
+    return this.labService.getPatientResultsPage(id, decodePatientResultsCursor(cursor, id, workspace), workspace);
   }
 }

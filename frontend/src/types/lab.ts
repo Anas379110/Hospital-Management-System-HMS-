@@ -13,5 +13,6 @@ export interface TestResult {
   testName: string;
   result: string;
   resultNotes?: string | null;
-  completedAt: string;
+  completedAt: string | null;
+  orderedAt?: string;
 }

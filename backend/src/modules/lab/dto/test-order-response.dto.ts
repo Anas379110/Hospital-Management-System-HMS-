@@ -80,3 +80,17 @@ export class PendingTestOrderPageResponseDto {
   @ApiProperty({ type: Number, minimum: 0, description: 'All currently pending orders in the workspace at read time, so a viewer can see how many are not yet shown.' })
   pendingTotal!: number;
 }
+
+export class PatientResultsPageResponseDto {
+  @ApiProperty({ type: [TestOrderResponseDto], maxItems: 20 })
+  items!: TestOrderResponseDto[];
+
+  @ApiProperty({ type: Boolean })
+  hasMore!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 1024, description: 'Opaque nonsecret continuation. Null on the final page; live read, no snapshot guarantee.' })
+  nextCursor!: string | null;
+
+  @ApiProperty({ type: Number, minimum: 0, description: 'All completed results for this patient at read time, so a viewer can see how many are not yet shown.' })
+  resultsTotal!: number;
+}

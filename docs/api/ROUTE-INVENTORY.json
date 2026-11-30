@@ -523,6 +523,21 @@
   },
   {
     "method": "GET",
+    "path": "/patients/{id}/test-results/page",
+    "controller": "modules/lab/lab.controller.ts",
+    "roles": [
+      "doctor",
+      "nurse",
+      "admin",
+      "lab_tech"
+    ],
+    "guards": [
+      "JwtAuthGuard",
+      "RolesGuard"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/patients/{id}/test-results",
     "controller": "modules/lab/lab.controller.ts",
     "roles": [

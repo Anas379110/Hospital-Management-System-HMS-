@@ -3438,6 +3438,66 @@
         ]
       }
     },
+    "/patients/{id}/test-results/page": {
+      "get": {
+        "operationId": "LabController_getPatientResultsPage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response. Result shape is service-defined; no unverified response schema is asserted."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing/expired token, inactive current user, or invalid/expired workspace"
+          },
+          "403": {
+            "description": "Current persisted role is not permitted"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "LabController.getPatientResultsPage",
+        "tags": [
+          "/"
+        ],
+        "x-controller": "modules/lab/lab.controller.ts",
+        "x-guards": [
+          "JwtAuthGuard",
+          "RolesGuard"
+        ],
+        "x-roles": [
+          "doctor",
+          "nurse",
+          "admin",
+          "lab_tech"
+        ]
+      }
+    },
     "/prescriptions/pending": {
       "get": {
         "operationId": "PharmacyController_pendingPrescriptions",

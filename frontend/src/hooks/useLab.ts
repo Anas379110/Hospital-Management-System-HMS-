@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiClient } from '../api/client';
 import { responseIsCurrent, sessionEpoch } from '../api/sessionIsolation';
 import { validLabPendingPage, type LabPendingPage } from './labPendingPage';
+import { validPatientResultsPage, type PatientResultsPage } from './patientResultsPage';
 import type { PendingTestOrder, TestResult } from '../types/lab';
 
 export function usePendingTestOrders() {
@@ -39,6 +40,28 @@ export function usePatientTestResults(patientId: string | undefined, enabled = t
       (await apiClient.get<TestResult[]>(`/patients/${patientId}/test-results`)).data,
     enabled: !!patientId && enabled,
   });
+}
+
+/** Cursor-paged completed results for one patient. Every page is validated; hasMore and the total stay visible. */
+export function usePatientTestResultPages(patientId: string | undefined, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: ['patients', patientId, 'test-results', 'page', sessionEpoch()],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }): Promise<PatientResultsPage> => {
+      const response = await apiClient.get<unknown>(`/patients/${patientId}/test-results/page`, { params: pageParam === null ? {} : { cursor: pageParam }, signal });
+      if (!validPatientResultsPage(response.data) || !responseIsCurrent(response.data)) throw new Error('Unverified patient results response');
+      return response.data;
+    },
+    getNextPageParam: (last: PatientResultsPage) => (last.hasMore ? last.nextCursor : undefined),
+    enabled: !!patientId && enabled,
+    retry: false,
+  });
+}
+
+/** Drop loaded pages and restart from page 1, so results completed after the first read become visible. */
+export function useRestartPatientResults(patientId: string | undefined) {
+  const queryClient = useQueryClient();
+  return () => queryClient.resetQueries({ queryKey: ['patients', patientId, 'test-results', 'page'] });
 }
 
 export function useRecordTestResult() {

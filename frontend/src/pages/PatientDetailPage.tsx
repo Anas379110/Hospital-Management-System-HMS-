@@ -33,7 +33,8 @@ import {
 } from '../hooks/useEncounters';
 import { getApiErrorCode, getApiErrorMessage } from '../api/client';
 import { usePatient } from '../hooks/usePatients';
-import { usePatientTestResults } from '../hooks/useLab';
+import { usePatientTestResultPages, useRestartPatientResults } from '../hooks/useLab';
+import { flattenResultPages, resultDate } from '../hooks/patientResultsPage';
 
 export default function PatientDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -60,7 +61,10 @@ function PatientDetailWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   function mutationError(err: unknown) { setError(getApiErrorCode(err) === 'AUDIT_PERSISTENCE_FAILED' ? t('departments.auditFailure') : getApiErrorMessage(err, t('errors.generic'))); }
-  const { data: testResults } = usePatientTestResults(id, canReadClinical);
+  const resultPages = usePatientTestResultPages(id, canReadClinical);
+  const testResults = resultPages.data ? flattenResultPages(resultPages.data.pages) : undefined;
+  const restartResults = useRestartPatientResults(id);
+  const resultsTotal = resultPages.data?.pages[resultPages.data.pages.length - 1]?.resultsTotal ?? 0;
   const createEncounter = useCreateEncounter();
   const addPrescription = useAddPrescription();
   const [rxHeld, setRxHeld] = useState(() => prescriptionHeld(user?.userId ?? '', id ?? ''));
@@ -264,17 +268,17 @@ function PatientDetailWorkspace() {
       </Stack>
 
       {/* FR-7.4: نتائج المختبر/الأشعة تظهر مباشرة هنا — لا شاشة منفصلة يبحث عنها الطبيب */}
-      {canReadClinical && testResults && testResults.length > 0 && (
+      {canReadClinical && ((testResults && testResults.length > 0) || resultPages.isError) && (
         <>
           <Typography variant="subtitle1" fontWeight={600} mt={4} mb={2}>
             {t('emr.results')}
           </Typography>
           <Stack gap={2}>
-            {testResults.map((tr) => (
+            {(testResults ?? []).map((tr) => (
               <Card key={tr.id} variant="outlined">
                 <CardContent>
                   <Typography variant="caption" color="text.secondary">
-                    {new Date(tr.completedAt).toLocaleDateString(locale)}
+                    {new Date(resultDate(tr)).toLocaleDateString(locale)}{tr.completedAt === null ? ` ${t('emr.resultOrderDate')}` : ''}
                   </Typography>
                   <Typography fontWeight={600}>
                     {tr.testName} ({tr.testType === 'lab' ? t('emr.lab') : t('emr.radiology')})
@@ -289,6 +293,19 @@ function PatientDetailWorkspace() {
               </Card>
             ))}
           </Stack>
+          {testResults && testResults.length > 0 && (
+            <Typography variant="body2" color="text.secondary" mt={2}>
+              {t('emr.resultsShown', { shown: testResults.length, total: Math.max(resultsTotal, testResults.length) })}
+            </Typography>
+          )}
+          <Typography variant="caption" color="text.secondary" display="block">{t('emr.resultsLiveNote')}</Typography>
+          <Button size="small" disabled={resultPages.isFetching} onClick={() => void restartResults()}>{t('emr.resultsRefresh')}</Button>
+          {resultPages.isError && <Alert severity="warning" sx={{ mt: 1 }}>{t('emr.resultsLoadError')}</Alert>}
+          {resultPages.hasNextPage && (
+            <Button sx={{ mt: 1 }} disabled={resultPages.isFetchingNextPage} onClick={() => void resultPages.fetchNextPage()}>
+              {t('emr.resultsLoadMore')}
+            </Button>
+          )}
         </>
       )}
     </Box>

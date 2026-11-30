@@ -1115,6 +1115,38 @@
         ],
         "type": "object"
       },
+      "PatientResultsPageResponseDto": {
+        "properties": {
+          "hasMore": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TestOrderResponseDto"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Opaque nonsecret continuation. Null on the final page; live read, no snapshot guarantee.",
+            "maxLength": 1024,
+            "nullable": true,
+            "type": "string"
+          },
+          "resultsTotal": {
+            "description": "All completed results for this patient at read time, so a viewer can see how many are not yet shown.",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "hasMore",
+          "nextCursor",
+          "resultsTotal"
+        ],
+        "type": "object"
+      },
       "PatientSearchItemResponseDto": {
         "properties": {
           "address": {
@@ -5197,6 +5229,71 @@
           }
         ],
         "summary": "LabController.getPatientResults",
+        "tags": [
+          "lab"
+        ],
+        "x-auth": "roles",
+        "x-roles": [
+          "doctor",
+          "nurse",
+          "admin",
+          "lab_tech"
+        ]
+      }
+    },
+    "/api/v1/patients/{id}/test-results/page": {
+      "get": {
+        "description": "Live (completed_at, id) descending completed results for one patient, 20 rows per page with hasMore and resultsTotal. The array route is unchanged.",
+        "operationId": "LabController_getPatientResultsPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Opaque nonsecret continuation (max 1024 characters, enforced by the service); bound to the patient and workspace context for correctness, not authorization.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientResultsPageResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid cursor, without value echo."
+          },
+          "401": {
+            "description": "See docs/api/API.md."
+          },
+          "403": {
+            "description": "See docs/api/API.md."
+          },
+          "429": {
+            "description": "See docs/api/API.md."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "LabController.getPatientResultsPage",
         "tags": [
           "lab"
         ],
