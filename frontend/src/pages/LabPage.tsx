@@ -74,19 +74,19 @@ export default function LabPage() {
         {pending?.map((order) => (
           <Card key={order.id} variant="outlined">
             <CardContent
-              sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}
             >
-              <Box>
+              <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
                 <Typography fontWeight={600}>
                   {order.patient.fullName} — {order.patient.mrn}
                 </Typography>
                 <Typography color="text.secondary">{order.testName}</Typography>
-                <Stack direction="row" gap={1} mt={1}>
+                <Stack direction="row" gap={1} mt={1} flexWrap="wrap">
                   <Chip label={t(`emr.${order.testType}`)} size="small" />
                   <Chip label={`${t('pharmacy.doctor')}: ${order.orderedByUser.fullName}`} size="small" />
                 </Stack>
               </Box>
-              <Button variant="contained" onClick={() => setDialogOrder(order)}>
+              <Button variant="contained" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setDialogOrder(order)}>
                 {t('lab.record')}
               </Button>
             </CardContent>

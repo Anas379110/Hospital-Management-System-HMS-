@@ -83,18 +83,6 @@ export default function PharmacyPage() {
         {t('pharmacy.title')}
       </Typography>
 
-      <LowStock />
-      <MedicationCreate onCreated={medication => setStockMed(medication)} />
-      <Card sx={{ mb: 3 }}><CardContent>
-        <Typography variant="h6">{t('stock.title')}</Typography>
-        <MedicationPicker label={t('stock.medication')} value={stockMed} onChange={next => { setStockMed(next); setStockSuccess(false); }} onQueryChange={() => setStockSuccess(false)} />
-        <TextField fullWidth type="number" margin="normal" label={t('stock.delta')} value={delta} onChange={e => setDelta(e.target.value)} />
-        <TextField fullWidth select margin="normal" label={t('stock.reason')} value={reasonCode} onChange={e => setReasonCode(e.target.value as typeof reasonCode)}>{(['restock','correction','disposal'] as const).map(code => <MenuItem key={code} value={code}>{t(`stock.${code}`)}</MenuItem>)}</TextField>
-        <Typography variant="body2" sx={{ my: 1 }}>{t('stock.noPersonalText')}</Typography>
-        {stockSuccess && <Alert severity="success" role="status">{t('stock.saved')}</Alert>}
-        {error && !dialogRx && <Alert severity="error">{error}</Alert>}
-        <Button variant="contained" onClick={handleAdjustStock} disabled={!stockId || !Number.isInteger(Number(delta)) || !delta || Number(delta) === 0 || adjustStock.isPending}>{t('stock.apply')}</Button>
-      </CardContent></Card>
       {loadingPending && <CircularProgress />}
 
       {queue.isError && !queue.data && (
@@ -111,9 +99,9 @@ export default function PharmacyPage() {
         {pending?.map((rx) => (
           <Card key={rx.id} variant="outlined">
             <CardContent
-              sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}
             >
-              <Box>
+              <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
                 <Typography fontWeight={600}>
                   {rx.encounter.patient.fullName} — {rx.encounter.patient.mrn}
                 </Typography>
@@ -122,7 +110,7 @@ export default function PharmacyPage() {
                 </Typography>
                 <Chip label={`${t('pharmacy.doctor')}: ${rx.encounter.doctor.fullName}`} size="small" sx={{ mt: 1 }} />
               </Box>
-              <Button variant="contained" onClick={() => setDialogRx(rx)}>
+              <Button variant="contained" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }} onClick={() => setDialogRx(rx)}>
                 {t('pharmacy.dispense')}
               </Button>
             </CardContent>
@@ -147,6 +135,21 @@ export default function PharmacyPage() {
           <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%' }}>{t('pharmacy.liveNote')}</Typography>
         </Box>
       )}
+
+      <Box sx={{ mt: 4 }}>
+        <LowStock />
+        <MedicationCreate onCreated={medication => setStockMed(medication)} />
+        <Card sx={{ mb: 3 }}><CardContent>
+          <Typography variant="h6">{t('stock.title')}</Typography>
+          <MedicationPicker label={t('stock.medication')} value={stockMed} onChange={next => { setStockMed(next); setStockSuccess(false); }} onQueryChange={() => setStockSuccess(false)} />
+          <TextField fullWidth type="number" margin="normal" label={t('stock.delta')} value={delta} onChange={e => setDelta(e.target.value)} />
+          <TextField fullWidth select margin="normal" label={t('stock.reason')} value={reasonCode} onChange={e => setReasonCode(e.target.value as typeof reasonCode)}>{(['restock','correction','disposal'] as const).map(code => <MenuItem key={code} value={code}>{t(`stock.${code}`)}</MenuItem>)}</TextField>
+          <Typography variant="body2" sx={{ my: 1 }}>{t('stock.noPersonalText')}</Typography>
+          {stockSuccess && <Alert severity="success" role="status">{t('stock.saved')}</Alert>}
+          {error && !dialogRx && <Alert severity="error">{error}</Alert>}
+          <Button variant="contained" onClick={handleAdjustStock} disabled={!stockId || !Number.isInteger(Number(delta)) || !delta || Number(delta) === 0 || adjustStock.isPending}>{t('stock.apply')}</Button>
+        </CardContent></Card>
+      </Box>
 
       <Dialog open={!!dialogRx} onClose={() => setDialogRx(null)} fullWidth maxWidth="sm">
         <DialogTitle>{t('pharmacy.dispense')} {dialogRx?.medicationName}</DialogTitle>
