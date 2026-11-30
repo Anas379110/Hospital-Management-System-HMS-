@@ -21,12 +21,15 @@ import {
 import {
   useAdjustStock,
   useMedications,
-  usePendingPrescriptions,
+  usePendingPrescriptionPages,
+  useRestartPendingPrescriptions,
   useDispensePrescription,
 } from '../hooks/usePharmacy';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorCode, getApiErrorMessage } from '../api/client';
 import type { PendingPrescription } from '../types/pharmacy';
+import { flattenRxPages } from '../hooks/rxPendingPage';
+import { useAuth } from '../hooks/useAuth';
 
 export default function PharmacyPage() {
   const { t } = useTranslation();
@@ -40,7 +43,12 @@ export default function PharmacyPage() {
     try { await adjustStock.mutateAsync({ id: stockId, delta: Number(delta), reasonCode }); setStockSuccess(true); setDelta(''); }
     catch (err) { setError(getApiErrorCode(err) === 'AUDIT_PERSISTENCE_FAILED' ? t('departments.auditFailure') : getApiErrorMessage(err, t('errors.generic'))); }
   }
-  const { data: pending, isLoading: loadingPending } = usePendingPrescriptions();
+  const { user } = useAuth();
+  const queue = usePendingPrescriptionPages(JSON.stringify(user));
+  const loadingPending = queue.isLoading;
+  const pending = queue.data ? flattenRxPages(queue.data.pages) : undefined;
+  const lastPage = queue.data?.pages[queue.data.pages.length - 1];
+  const restartQueue = useRestartPendingPrescriptions();
   const { data: medications } = useMedications();
   const dispense = useDispensePrescription();
 
@@ -87,6 +95,12 @@ export default function PharmacyPage() {
       </CardContent></Card>
       {loadingPending && <CircularProgress />}
 
+      {queue.isError && !queue.data && (
+        <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => void queue.refetch()}>{t('pharmacy.retry')}</Button>}>
+          {t('pharmacy.loadError')}
+        </Alert>
+      )}
+
       {!loadingPending && pending && pending.length === 0 && (
         <Typography color="text.secondary">{t('pharmacy.empty')}</Typography>
       )}
@@ -113,6 +127,24 @@ export default function PharmacyPage() {
           </Card>
         ))}
       </Stack>
+
+      {pending && lastPage && pending.length > 0 && (
+        <Box component="nav" aria-label={t('pharmacy.queuePages')} display="flex" flexWrap="wrap" alignItems="center" gap={1} mt={2}>
+          <Typography role="status">
+            {t('pharmacy.shown', { shown: pending.length, total: Math.max(lastPage.pendingTotal, pending.length) })} {t(lastPage.hasMore ? 'pharmacy.moreAvailable' : 'pharmacy.queueEnd')}
+          </Typography>
+          {queue.hasNextPage && (
+            <Button variant="outlined" disabled={queue.isFetchingNextPage} onClick={() => void queue.fetchNextPage()}>
+              {t('pharmacy.loadMore')}
+            </Button>
+          )}
+          <Button disabled={queue.isFetching} onClick={() => void restartQueue()}>
+            {t('pharmacy.refresh')}
+          </Button>
+          {queue.isFetchNextPageError && <Alert severity="error">{t('pharmacy.loadError')}</Alert>}
+          <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%' }}>{t('pharmacy.liveNote')}</Typography>
+        </Box>
+      )}
 
       <Dialog open={!!dialogRx} onClose={() => setDialogRx(null)} fullWidth maxWidth="sm">
         <DialogTitle>{t('pharmacy.dispense')} {dialogRx?.medicationName}</DialogTitle>

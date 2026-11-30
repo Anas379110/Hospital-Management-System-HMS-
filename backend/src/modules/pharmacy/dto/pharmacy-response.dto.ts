@@ -51,3 +51,17 @@ export class PendingPrescriptionResponseDto extends PrescriptionResponseDto {
   @ApiProperty({ type: PharmacyEncounterIdentityResponseDto })
   encounter!: PharmacyEncounterIdentityResponseDto;
 }
+
+export class PendingPrescriptionPageResponseDto {
+  @ApiProperty({ type: [PendingPrescriptionResponseDto], maxItems: 20 })
+  items!: PendingPrescriptionResponseDto[];
+
+  @ApiProperty({ type: Boolean })
+  hasMore!: boolean;
+
+  @ApiProperty({ type: String, nullable: true, maxLength: 1024, description: 'Opaque nonsecret continuation. Null on the final page; live read, no snapshot guarantee.' })
+  nextCursor!: string | null;
+
+  @ApiProperty({ type: Number, minimum: 0, description: 'All currently pending prescriptions in the workspace at read time, so a viewer can see how many are not yet shown.' })
+  pendingTotal!: number;
+}

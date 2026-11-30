@@ -2,7 +2,9 @@ import { lowStockQueryKey, readLowStock } from './lowStockQuery';
 import { sendMedicationCreate } from '../api/medicationCreateWrite';
 import { type CreateMedicationInput } from '../components/medicationCreate';
 import { responseIsCurrent } from '../api/sessionIsolation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { sessionEpoch } from '../api/sessionIsolation';
+import { validRxPendingPage, type RxPendingPage } from './rxPendingPage';
 import { apiClient } from '../api/client';
 import type { Medication, PendingPrescription } from '../types/pharmacy';
 
@@ -19,6 +21,27 @@ export function usePendingPrescriptions() {
     queryFn: async () =>
       (await apiClient.get<PendingPrescription[]>('/prescriptions/pending')).data,
   });
+}
+
+/** Cursor-paged pending prescription queue. Every page is validated; nothing is hidden without a visible hasMore/total state. */
+export function usePendingPrescriptionPages(identity: string) {
+  return useInfiniteQuery({
+    queryKey: ['prescriptions', 'pending', 'page', identity, sessionEpoch()],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }): Promise<RxPendingPage> => {
+      const response = await apiClient.get<unknown>('/prescriptions/pending/page', { params: pageParam === null ? {} : { cursor: pageParam }, signal });
+      if (!validRxPendingPage(response.data) || !responseIsCurrent(response.data)) throw new Error('Unverified pending prescription queue response');
+      return response.data;
+    },
+    getNextPageParam: (last: RxPendingPage) => (last.hasMore ? last.nextCursor : undefined),
+    retry: false,
+  });
+}
+
+/** Drop loaded pages and restart from page 1, so prescriptions that sorted before a stored cursor become visible. */
+export function useRestartPendingPrescriptions() {
+  const queryClient = useQueryClient();
+  return () => queryClient.resetQueries({ queryKey: ['prescriptions', 'pending', 'page'] });
 }
 
 export function useDispensePrescription() {

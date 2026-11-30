@@ -625,6 +625,19 @@
   },
   {
     "method": "GET",
+    "path": "/prescriptions/pending/page",
+    "controller": "modules/pharmacy/pharmacy.controller.ts",
+    "roles": [
+      "pharmacist",
+      "admin"
+    ],
+    "guards": [
+      "JwtAuthGuard",
+      "RolesGuard"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/prescriptions/pending",
     "controller": "modules/pharmacy/pharmacy.controller.ts",
     "roles": [

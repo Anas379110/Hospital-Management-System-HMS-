@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StockReasonCode } from './dto/adjust-stock.dto';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { DispensePrescriptionDto } from './dto/dispense-prescription.dto';
+import { RX_PENDING_PAGE_SIZE, RxPendingBoundary, encodeRxPendingCursor } from './rx-pending-page';
 
 @Injectable()
 export class PharmacyService {
@@ -88,6 +89,34 @@ export class PharmacyService {
         include: { encounter: { select: { patient: { select: { fullName: true, mrn: true } }, doctor: { select: { fullName: true } } } } },
         orderBy: { createdAt: 'asc' },
       });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
+  // FR-6.2 paged, additive. Order is (created_at, id) so the cursor is stable for equal timestamps.
+  // Live read: rows inserted after a boundary appear on later pages; dispensed rows leave the queue.
+  async pendingPrescriptionsPage(after?: RxPendingBoundary, workspace?: string) {
+    return this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      const keyset = after === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND (created_at, id) > (${after.createdAt}::timestamp(3), ${after.id})`;
+      const rows = await tx.$queryRaw<{ id: string; ts: string }[]>(Prisma.sql`
+        SELECT id, to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS') AS ts FROM prescriptions
+        WHERE status = 'pending'::"PrescriptionStatus" ${keyset}
+        ORDER BY created_at ASC, id ASC
+        LIMIT ${RX_PENDING_PAGE_SIZE + 1}
+      `);
+      const totals = await tx.$queryRaw<{ n: bigint }[]>(Prisma.sql`SELECT count(*) AS n FROM prescriptions WHERE status = 'pending'::"PrescriptionStatus"`);
+      const pendingTotal = Number(totals[0]?.n ?? 0);
+      const hasMore = rows.length > RX_PENDING_PAGE_SIZE;
+      const pageRows = rows.slice(0, RX_PENDING_PAGE_SIZE);
+      const found = pageRows.length === 0 ? [] : await tx.prescription.findMany({
+        where: { id: { in: pageRows.map(row => row.id) } },
+        include: { encounter: { select: { patient: { select: { fullName: true, mrn: true } }, doctor: { select: { fullName: true } } } } },
+      });
+      const byId = new Map(found.map(item => [item.id, item]));
+      const items = pageRows.flatMap(row => { const item = byId.get(row.id); return item ? [item] : []; });
+      const last = pageRows[pageRows.length - 1];
+      return { items, hasMore, nextCursor: hasMore ? encodeRxPendingCursor({ createdAt: last.ts, id: last.id }, workspace) : null, pendingTotal };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 

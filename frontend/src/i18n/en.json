@@ -179,7 +179,16 @@
     "confirm": "Confirm dispensing",
     "dispense": "Dispense",
     "doctor": "Doctor",
-    "available": "Available"
+    "available": "Available",
+    "loadMore": "Load more",
+    "shown": "Showing {{shown}} of {{total}} pending prescriptions.",
+    "moreAvailable": "More pending prescriptions are not shown yet.",
+    "queueEnd": "All pending prescriptions are shown.",
+    "loadError": "The pending prescription queue could not be loaded. Rows may be missing.",
+    "retry": "Retry",
+    "queuePages": "Pending prescription queue pages",
+    "refresh": "Refresh queue",
+    "liveNote": "Live list. Prescriptions added after you opened it may appear only after you refresh the queue."
   },
   "lab": {
     "title": "Lab and radiology, pending orders",

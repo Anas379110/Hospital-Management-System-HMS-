@@ -3435,6 +3435,56 @@
         ]
       }
     },
+    "/prescriptions/pending/page": {
+      "get": {
+        "operationId": "PharmacyController_pendingPrescriptionsPage",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response. Result shape is service-defined; no unverified response schema is asserted."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Missing/expired token, inactive current user, or invalid/expired workspace"
+          },
+          "403": {
+            "description": "Current persisted role is not permitted"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "PharmacyController.pendingPrescriptionsPage",
+        "tags": [
+          "/"
+        ],
+        "x-controller": "modules/pharmacy/pharmacy.controller.ts",
+        "x-guards": [
+          "JwtAuthGuard",
+          "RolesGuard"
+        ],
+        "x-roles": [
+          "pharmacist",
+          "admin"
+        ]
+      }
+    },
     "/prescriptions/{id}/dispense": {
       "post": {
         "operationId": "PharmacyController_dispense",

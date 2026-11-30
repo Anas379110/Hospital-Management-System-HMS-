@@ -1,9 +1,11 @@
-import { MedicationResponseDto, StockAdjustmentResponseDto, PendingPrescriptionResponseDto } from './dto/pharmacy-response.dto';
+import { MedicationResponseDto, StockAdjustmentResponseDto, PendingPrescriptionResponseDto, PendingPrescriptionPageResponseDto } from './dto/pharmacy-response.dto';
 import { PrescriptionResponseDto } from '../encounters/dto/clinical-response.dto';
-import { ApiOperation, ApiResponse, ApiExtension } from '@nestjs/swagger';
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiExtension, ApiQuery } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
+import { demoMode } from '../../prisma/workspace-context';
+import { decodeRxPendingCursor } from './rx-pending-page';
 import { PharmacyService } from './pharmacy.service';
 import { CreateMedicationDto } from './dto/create-medication.dto';
 import { AdjustStockDto } from './dto/adjust-stock.dto';
@@ -14,7 +16,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { Audit } from '../../common/decorators/audit.decorator';
 
 interface AuthedRequest {
-  user: { userId: string; username: string; role: Role };
+  user: { userId: string; username: string; role: Role; workspace?: string };
 }
 
 @ApiTags('pharmacy')
@@ -94,6 +96,23 @@ export class PharmacyController {
   @ApiResponse({"status": 429, "description": "Rate limit exceeded"})
   pendingPrescriptions() {
     return this.pharmacyService.pendingPrescriptions();
+  }
+
+  @Get('prescriptions/pending/page')
+  @Roles(Role.pharmacist, Role.admin)
+  @ApiOperation({ summary: 'PharmacyController.pendingPrescriptionsPage', description: 'Live (created_at, id) ordered pending queue, 20 rows per page with hasMore and pendingTotal. The array route is unchanged.' })
+  @ApiExtension('x-roles', ['pharmacist', 'admin'])
+  @ApiExtension('x-auth', 'roles')
+  @ApiQuery({ name: 'cursor', required: false, schema: { type: 'string' }, description: 'Opaque nonsecret continuation (max 1024 characters, enforced by the service); bound to the workspace context for correctness, not authorization.' })
+  @ApiResponse({ status: 200, type: PendingPrescriptionPageResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid cursor, without value echo.' })
+  @ApiResponse({ status: 401, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 403, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 429, description: 'See docs/api/API.md.' })
+  pendingPrescriptionsPage(@Query('cursor') cursor: string | undefined, @Req() req: AuthedRequest) {
+    const workspace = demoMode() ? req.user.workspace : undefined;
+    if (demoMode() && !workspace) throw new UnauthorizedException();
+    return this.pharmacyService.pendingPrescriptionsPage(decodeRxPendingCursor(cursor, workspace), workspace);
   }
 
   @Post('prescriptions/:id/dispense')

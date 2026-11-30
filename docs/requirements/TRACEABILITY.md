@@ -50,7 +50,7 @@ Reconciled28 November2026 at20:33 Istanbul against qualification/actual Render d
 | Requirement | Actual code / evidence | Status and remaining limit |
 | --- | --- | --- |
 | FR6.1 inventory management | medications create/stock adjustment and reasoncodes; pharmacy unit/mock/public-stock | Implemented stock quantity workflows; general medication metadata editing not exposed |
-| FR6.2 pending prescriptions | pharmacy pendingroute/UI; stock browser | Implemented scoped workflow, not universal pagination |
+| FR6.2 pending prescriptions | pharmacy pendingPrescriptions+pendingPrescriptionsPage+UI; stock browser | Implemented first-party queue. Array route unchanged and unbounded for old clients; UI uses the cursor-paged route (20 rows, Load more, shown-of-total, Refresh queue). Live read, no snapshot guarantee |
 | FR6.3 atomic dispense/decrement | service transaction/locks/audit; actual DB concurrency+public-stock | Implemented fictional workflow |
 | FR6.4 insufficient stock no partial deduction |409androllbacktests | Implemented/tested scoped contention |
 | FR6.5 reorder list stock<=threshold | lowStock service/API, LowStock component, useLowStock hook and current lowStock report | Released bilingual read-only pharmacist/Admin low-stock UI with manual/local-mutation refresh. Unbounded list, no polling/cross-client freshness or automatic purchasing |
