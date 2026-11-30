@@ -4,7 +4,9 @@ Bilingual React/MUI frontend with NestJS, Prisma and PostgreSQL backend. This is
 
 Public fictional demonstration: https://hms-isolated-qualification.onrender.com/
 
-The public release uses isolated visitor workspaces, eight fictional roles, API authorization, transactional audit for covered business writes and cleanup-readiness protection. Free hosting may take50seconds or longer to wake. Workspaces expire after24hours idle; physical cleanup can be delayed by provider downtime. See [operations](docs/release/ISOLATED-DEMO-OPERATIONS.md) and [cleanup readiness](backend/prisma/demo/CLEANUP-READINESS.md) for the exact boundary and limits.
+The demo runs on a free Render instance that sleeps when idle. The first load after a quiet period can take up to 1 minute. Wait for the page to appear, then choose "Start a private demo workspace". Later loads are fast.
+
+The public release uses isolated visitor workspaces, eight fictional roles, API authorization, transactional audit for covered business writes and cleanup-readiness protection. Free hosting may take 50 seconds or longer to wake. Workspaces expire after 24 hours idle; physical cleanup can be delayed by provider downtime. See [operations](docs/release/ISOLATED-DEMO-OPERATIONS.md) and [cleanup readiness](backend/prisma/demo/CLEANUP-READINESS.md) for the exact boundary and limits.
 
 Current workflows include patient registration/search/encounters, appointments, department/bed display and admissions, pharmacy, lab/radiology test orders, manually recorded fictional billing and admin-only test-user management. Capability groups are represented, not all original requirements completed. Concrete missing/partial functionality includes national-ID duplicate checks. Appointment completed/no-show transitions, Admin department/bed administration, maintenance-state control and the department waitlist are implemented per the release records in docs/api/API.md and docs/requirements/TRACEABILITY.md; their hosted status is stated in docs/testing/LOCAL-VS-PUBLISHED.md, not assumed here. Original10kperformance and resilience targets must not be inferred from the public release.
 
