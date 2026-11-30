@@ -4,6 +4,7 @@ import { requireActor, writeEntityAudit } from '../../common/transaction-audit';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTestOrderDto } from './dto/create-test-order.dto';
 import { RecordResultDto } from './dto/record-result.dto';
+import { LAB_PENDING_PAGE_SIZE, LabPendingBoundary, encodeLabPendingCursor } from './lab-pending-page';
 
 @Injectable()
 export class LabService {
@@ -65,6 +66,34 @@ export class LabService {
         include: { patient: { select: { fullName: true, mrn: true } }, orderedByUser: { select: { fullName: true } } },
         orderBy: { orderedAt: 'asc' },
       });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+  }
+
+  // FR-7.2 paged, additive. Order is (ordered_at, id) so the cursor is stable for equal timestamps.
+  // Live read: rows inserted after a boundary appear on later pages; completed rows leave the queue.
+  async pendingOrdersPage(after?: LabPendingBoundary, workspace?: string) {
+    return this.prisma.$transaction(async tx => {
+      const keyset = after === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND (ordered_at, id) > (${after.orderedAt}::timestamp(3), ${after.id})`;
+      const rows = await tx.$queryRaw<{ id: string; ts: string }[]>(Prisma.sql`
+        SELECT id, to_char(ordered_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS') AS ts FROM test_orders
+        WHERE status = 'pending'::"TestOrderStatus" ${keyset}
+        ORDER BY ordered_at ASC, id ASC
+        LIMIT ${LAB_PENDING_PAGE_SIZE + 1}
+      `);
+      const totals = await tx.$queryRaw<{ n: bigint }[]>(Prisma.sql`SELECT count(*) AS n FROM test_orders WHERE status = 'pending'::"TestOrderStatus"`);
+      const pendingTotal = Number(totals[0]?.n ?? 0);
+      const hasMore = rows.length > LAB_PENDING_PAGE_SIZE;
+      const pageRows = rows.slice(0, LAB_PENDING_PAGE_SIZE);
+      const found = pageRows.length === 0 ? [] : await tx.testOrder.findMany({
+        where: { id: { in: pageRows.map(row => row.id) } },
+        include: { patient: { select: { fullName: true, mrn: true } }, orderedByUser: { select: { fullName: true } } },
+      });
+      const byId = new Map(found.map(order => [order.id, order]));
+      const items = pageRows.flatMap(row => { const order = byId.get(row.id); return order ? [order] : []; });
+      const last = pageRows[pageRows.length - 1];
+      return { items, hasMore, nextCursor: hasMore ? encodeLabPendingCursor({ orderedAt: last.ts, id: last.id }, workspace) : null, pendingTotal };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 

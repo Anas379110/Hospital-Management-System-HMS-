@@ -55,7 +55,7 @@ Reconciled28 November2026 at20:33 Istanbul against qualification/actual Render d
 | FR6.4 insufficient stock no partial deduction |409androllbacktests | Implemented/tested scoped contention |
 | FR6.5 reorder list stock<=threshold | lowStock service/API, LowStock component, useLowStock hook and current lowStock report | Released bilingual read-only pharmacist/Admin low-stock UI with manual/local-mutation refresh. Unbounded list, no polling/cross-client freshness or automatic purchasing |
 | FR7.1 order lab/radiology against encounter | doctor-owned encounter/patient match, service and clinical tests | Implemented shared typed test-order workflow, no separate imaging subsystem |
-| FR7.2 pending test queue | lab.pendingOrders+UI | Implemented first-party queue, unbounded list |
+| FR7.2 pending test queue | lab.pendingOrders+pendingOrdersPage+UI | Implemented first-party queue. Array route unchanged and unbounded for old clients; UI uses the cursor-paged route (20 rows, Load more, shown-of-total). Live read, no snapshot guarantee |
 | FR7.3 result text/notes complete | lab.recordResultlock/transition/audit, service/DB/browser | Implemented one-time pending-to-completed fictional result; no clinical approval/amendment workflow |
 | FR7.4 results in patient record UI | separate patient test-results route consumed in detail | Implemented scoped UI display |
 | FR8.1 invoice/items | billing service+DTO+UI, public-billing | Implemented fictional workflow, up to50initialitems |

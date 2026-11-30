@@ -15,7 +15,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { usePendingTestOrders, useRecordTestResult } from '../hooks/useLab';
+import { usePendingTestOrderPages, useRecordTestResult, useRestartPendingQueue } from '../hooks/useLab';
+import { flattenLabPages } from '../hooks/labPendingPage';
+import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import { getApiErrorCode, getApiErrorMessage } from '../api/client';
 import type { PendingTestOrder } from '../types/lab';
@@ -24,8 +26,13 @@ import type { PendingTestOrder } from '../types/lab';
 
 export default function LabPage() {
   const { t } = useTranslation();
-  const { data: pending, isLoading } = usePendingTestOrders();
+  const { user } = useAuth();
+  const queue = usePendingTestOrderPages(JSON.stringify(user));
+  const isLoading = queue.isLoading;
+  const pending = queue.data ? flattenLabPages(queue.data.pages) : undefined;
+  const lastPage = queue.data?.pages[queue.data.pages.length - 1];
   const recordResult = useRecordTestResult();
+  const restartQueue = useRestartPendingQueue();
 
   const [dialogOrder, setDialogOrder] = useState<PendingTestOrder | null>(null);
   const [result, setResult] = useState('');
@@ -52,6 +59,12 @@ export default function LabPage() {
       </Typography>
 
       {isLoading && <CircularProgress />}
+
+      {queue.isError && !queue.data && (
+        <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={() => void queue.refetch()}>{t('lab.retry')}</Button>}>
+          {t('lab.loadError')}
+        </Alert>
+      )}
 
       {!isLoading && pending && pending.length === 0 && (
         <Typography color="text.secondary">{t('lab.empty')}</Typography>
@@ -80,6 +93,24 @@ export default function LabPage() {
           </Card>
         ))}
       </Stack>
+
+      {pending && lastPage && pending.length > 0 && (
+        <Box component="nav" aria-label={t('lab.queuePages')} display="flex" flexWrap="wrap" alignItems="center" gap={1} mt={2}>
+          <Typography role="status">
+            {t('lab.shown', { shown: pending.length, total: Math.max(lastPage.pendingTotal, pending.length) })} {t(lastPage.hasMore ? 'lab.moreAvailable' : 'lab.queueEnd')}
+          </Typography>
+          {queue.hasNextPage && (
+            <Button variant="outlined" disabled={queue.isFetchingNextPage} onClick={() => void queue.fetchNextPage()}>
+              {t('lab.loadMore')}
+            </Button>
+          )}
+          <Button disabled={queue.isFetching} onClick={() => void restartQueue()}>
+            {t('lab.refresh')}
+          </Button>
+          {queue.isFetchNextPageError && <Alert severity="error">{t('lab.loadError')}</Alert>}
+          <Typography variant="body2" color="text.secondary" sx={{ flexBasis: '100%' }}>{t('lab.liveNote')}</Typography>
+        </Box>
+      )}
 
       <Dialog open={!!dialogOrder} onClose={() => setDialogOrder(null)} fullWidth maxWidth="sm">
         <DialogTitle>{t('lab.record')} {dialogOrder?.testName}</DialogTitle>

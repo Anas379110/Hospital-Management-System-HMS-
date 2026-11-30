@@ -203,6 +203,17 @@ jobs:
           HMS_SETUP_DATABASE_URL: postgresql://hms_test:isolated-ci-only@127.0.0.1:5432/hms_test_waitlist
           HMS_SETUP_REPORT: waitlist-report.json
           HMS_SETUP_ARTIFACTS: ../frontend/browser-artifacts/waitlist
+      - run: createdb -h 127.0.0.1 -U hms_test hms_test_labpage
+        env:
+          PGPASSWORD: isolated-ci-only
+      - run: node test-real-postgres/lab-pending-page.mjs
+        working-directory: backend
+        env:
+          HMS_LABPAGE_CI: 'true'
+          HMS_LABPAGE_BROWSER: 'true'
+          HMS_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+          HMS_LABPAGE_ARTIFACTS: ../frontend/browser-artifacts/labpage
+          HMS_LABPAGE_DATABASE_URL: postgresql://hms_test:isolated-ci-only@127.0.0.1:5432/hms_test_labpage?schema=public&connection_limit=4
       - run: createdb -h 127.0.0.1 -U hms_test hms_test_isolation
         env:
           PGPASSWORD: isolated-ci-only

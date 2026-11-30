@@ -188,7 +188,16 @@
     "result": "Result",
     "notes": "Additional notes, optional",
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "loadMore": "Load more",
+    "shown": "Showing {{shown}} of {{total}} pending orders.",
+    "moreAvailable": "More pending orders are not shown yet.",
+    "queueEnd": "All pending orders are shown.",
+    "loadError": "The pending queue could not be loaded. Rows may be missing.",
+    "retry": "Retry",
+    "queuePages": "Pending queue pages",
+    "refresh": "Refresh queue",
+    "liveNote": "Live list. Orders added after you opened it may appear only after you refresh the queue."
   },
   "appointments": {
     "title": "Appointments",

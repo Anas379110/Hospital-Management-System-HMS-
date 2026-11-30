@@ -1,5 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../api/client';
+import { responseIsCurrent, sessionEpoch } from '../api/sessionIsolation';
+import { validLabPendingPage, type LabPendingPage } from './labPendingPage';
 import type { PendingTestOrder, TestResult } from '../types/lab';
 
 export function usePendingTestOrders() {
@@ -7,6 +9,27 @@ export function usePendingTestOrders() {
     queryKey: ['test-orders', 'pending'],
     queryFn: async () => (await apiClient.get<PendingTestOrder[]>('/test-orders/pending')).data,
   });
+}
+
+/** Cursor-paged pending queue. Every page is validated; nothing is hidden without a visible hasMore/total state. */
+export function usePendingTestOrderPages(identity: string) {
+  return useInfiniteQuery({
+    queryKey: ['test-orders', 'pending', 'page', identity, sessionEpoch()],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }): Promise<LabPendingPage> => {
+      const response = await apiClient.get<unknown>('/test-orders/pending/page', { params: pageParam === null ? {} : { cursor: pageParam }, signal });
+      if (!validLabPendingPage(response.data) || !responseIsCurrent(response.data)) throw new Error('Unverified pending lab queue response');
+      return response.data;
+    },
+    getNextPageParam: (last: LabPendingPage) => (last.hasMore ? last.nextCursor : undefined),
+    retry: false,
+  });
+}
+
+/** Drop loaded pages and restart from page 1, so orders that sorted before a stored cursor become visible. */
+export function useRestartPendingQueue() {
+  const queryClient = useQueryClient();
+  return () => queryClient.resetQueries({ queryKey: ['test-orders', 'pending', 'page'] });
 }
 
 export function usePatientTestResults(patientId: string | undefined, enabled = true) {

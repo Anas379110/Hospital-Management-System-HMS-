@@ -651,6 +651,19 @@
   },
   {
     "method": "GET",
+    "path": "/test-orders/pending/page",
+    "controller": "modules/lab/lab.controller.ts",
+    "roles": [
+      "lab_tech",
+      "admin"
+    ],
+    "guards": [
+      "JwtAuthGuard",
+      "RolesGuard"
+    ]
+  },
+  {
+    "method": "GET",
     "path": "/test-orders/pending",
     "controller": "modules/lab/lab.controller.ts",
     "roles": [

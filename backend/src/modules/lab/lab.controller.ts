@@ -1,6 +1,6 @@
-import { TestOrderResponseDto, PendingTestOrderResponseDto } from './dto/test-order-response.dto';
-import { ApiOperation, ApiResponse, ApiExtension } from '@nestjs/swagger';
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { TestOrderResponseDto, PendingTestOrderResponseDto, PendingTestOrderPageResponseDto } from './dto/test-order-response.dto';
+import { ApiOperation, ApiResponse, ApiExtension, ApiQuery } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Query, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { LabService } from './lab.service';
@@ -10,9 +10,11 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Audit } from '../../common/decorators/audit.decorator';
+import { demoMode } from '../../prisma/workspace-context';
+import { decodeLabPendingCursor } from './lab-pending-page';
 
 interface AuthedRequest {
-  user: { userId: string; username: string; role: Role };
+  user: { userId: string; username: string; role: Role; workspace?: string };
 }
 
 @ApiTags('lab')
@@ -49,6 +51,23 @@ export class LabController {
   @ApiResponse({"status": 429, "description": "Rate limit exceeded"})
   pending() {
     return this.labService.pendingOrders();
+  }
+
+  @Get('test-orders/pending/page')
+  @Roles(Role.lab_tech, Role.admin)
+  @ApiOperation({ summary: 'LabController.pendingPage', description: 'Live (ordered_at, id) ordered pending queue, 20 rows per page with hasMore and pendingTotal. The array route is unchanged.' })
+  @ApiExtension('x-roles', ['lab_tech', 'admin'])
+  @ApiExtension('x-auth', 'roles')
+  @ApiQuery({ name: 'cursor', required: false, schema: { type: 'string' }, description: 'Opaque nonsecret continuation (max 1024 characters, enforced by the service); bound to the workspace context for correctness, not authorization.' })
+  @ApiResponse({ status: 200, type: PendingTestOrderPageResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid cursor, without value echo.' })
+  @ApiResponse({ status: 401, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 403, description: 'See docs/api/API.md.' })
+  @ApiResponse({ status: 429, description: 'See docs/api/API.md.' })
+  pendingPage(@Query('cursor') cursor: string | undefined, @Req() req: AuthedRequest) {
+    const workspace = demoMode() ? req.user.workspace : undefined;
+    if (demoMode() && !workspace) throw new UnauthorizedException();
+    return this.labService.pendingOrdersPage(decodeLabPendingCursor(cursor, workspace), workspace);
   }
 
   @Post('test-orders/:id/result')
