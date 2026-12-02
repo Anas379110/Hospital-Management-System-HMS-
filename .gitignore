@@ -20,3 +20,9 @@ logs/
 .DS_Store
 __pycache__/
 coverage/
+
+# internal tooling (kept private)
+CLAUDE.md
+AGENTS.md
+.claude/
+.github/copilot-instructions.md
