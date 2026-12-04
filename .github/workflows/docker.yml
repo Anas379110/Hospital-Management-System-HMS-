@@ -1,0 +1,14 @@
+name: docker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t hms-backend:test ./backend
+      - name: Build frontend image
+        run: docker build -t hms-frontend:test ./frontend
